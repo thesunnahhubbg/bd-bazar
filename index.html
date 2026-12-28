@@ -19,21 +19,22 @@
     body { margin: 0; background: var(--bg); color: var(--text); }
     header {
       position: sticky; top: 0; z-index: 50; background: var(--brand); color: #fff;
-      padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
     }
     .brand { font-size: 20px; font-weight: 800; letter-spacing: 0.3px; }
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; max-width: 760px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; max-width: 900px; align-items: center; }
     input, select, textarea, button {
       border-radius: 8px; border: 1px solid var(--border); padding: 9px 12px; font-size: 14px;
     }
     header input, header select { background: #fff; color: var(--text); border: none; }
-    header input { flex: 1; min-width: 180px; }
+    header input { flex: 1; min-width: 160px; }
     .btn { background: var(--brand); color: #fff; border: none; cursor: pointer; font-weight: 600; }
     .btn:hover { background: var(--brand-dark); }
+    .btn-dark { background: #111827; color: #fff; border: none; cursor: pointer; font-weight: 700; }
     .btn-outline { background: #fff; color: var(--brand); border: 1px solid var(--brand); cursor: pointer; font-weight: 600; }
-    .cart-btn { background: #111827; color: #fff; border: none; cursor: pointer; font-weight: 700; }
+    .pill-user { background: rgba(255,255,255,0.18); padding: 7px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 
-    .container { max-width: 1200px; margin: 18px auto; padding: 0 14px; display: grid; grid-template-columns: 1fr 370px; gap: 18px; }
+    .container { max-width: 1220px; margin: 18px auto; padding: 0 14px; display: grid; grid-template-columns: 1fr 380px; gap: 18px; }
     @media (max-width: 960px) { .container { grid-template-columns: 1fr; } }
 
     .stores-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; }
@@ -51,14 +52,20 @@
 
     .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
     .panel h3 { margin: 0 0 10px; font-size: 16px; }
-    .row { display: flex; gap: 8px; margin-bottom: 8px; }
-    .row > * { flex: 1; min-width: 0; }
-    #map { height: 220px; border-radius: 10px; border: 1px solid var(--border); margin: 8px 0; }
+    .row { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 130px; }
+    #map { height: 210px; border-radius: 10px; border: 1px solid var(--border); margin: 8px 0; }
     .cart-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 13px; }
     .store-group-note { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 8px; padding: 7px 9px; font-size: 12px; margin-top: 8px; }
     .summary-line { display: flex; justify-content: space-between; margin: 5px 0; font-size: 14px; }
     .total { font-weight: 800; font-size: 16px; border-top: 1px solid var(--border); padding-top: 8px; }
     .order-box { background: #f9fafb; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-top: 8px; font-size: 12px; }
+
+    .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .tab-btn { background: #f3f4f6; color: var(--text); border: 1px solid var(--border); padding: 7px 11px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700; }
+    .tab-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #eef2ff; color: #3730a3; }
+    .list-item { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-top: 6px; font-size: 12px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
   </style>
 </head>
 <body>
@@ -67,7 +74,9 @@
     <div class="controls">
       <input id="searchInput" type="text" placeholder="প্রোডাক্ট বা স্টোর খুঁজুন..." />
       <select id="storeFilter"><option value="ALL">সব স্টোর</option></select>
-      <button class="cart-btn" onclick="document.getElementById('cartPanel').scrollIntoView({behavior:'smooth'})">
+      <span class="pill-user" id="sessionBadge">Guest</span>
+      <button class="btn-outline" onclick="document.getElementById('authPanel').scrollIntoView({behavior:'smooth'})">অ্যাকাউন্ট</button>
+      <button class="btn-dark" onclick="document.getElementById('cartPanel').scrollIntoView({behavior:'smooth'})">
         Cart (<span id="cartCount">0</span>)
       </button>
     </div>
@@ -78,10 +87,68 @@
       <div class="stores-bar" id="storeChips"></div>
       <div class="grid" id="productGrid"></div>
 
-      <section class="panel" style="margin-top: 20px;">
-        <h3>নতুন স্টোর / প্রোডাক্ট যোগ করুন (Seller Demo)</h3>
+      <!-- Registration & Account Panel -->
+      <section class="panel" id="authPanel" style="margin-top: 20px;">
+        <h3>রেজিস্ট্রেশন ও লগইন (Admin / Shop / Customer)</h3>
+        <div class="tabs">
+          <button class="tab-btn active" id="tab-customer" onclick="switchAuthTab('customer')">Customer Registration</button>
+          <button class="tab-btn" id="tab-shop" onclick="switchAuthTab('shop')">Shop Registration</button>
+          <button class="tab-btn" id="tab-admin" onclick="switchAuthTab('admin')">Admin Registration / Login</button>
+        </div>
+
+        <!-- Customer Registration -->
+        <div id="form-customer">
+          <div class="row">
+            <input id="custRegName" placeholder="গ্রাহকের পুরো নাম" />
+            <input id="custRegPhone" placeholder="মোবাইল নম্বর (যেমন 017...)" />
+          </div>
+          <div class="row">
+            <input id="custRegPass" type="password" placeholder="পাসওয়ার্ড / PIN" />
+            <input id="custRegAddr" placeholder="ডিফল্ট ঠিকানা" />
+          </div>
+          <button class="btn" onclick="registerCustomer()">Customer রেজিস্টার করুন</button>
+        </div>
+
+        <!-- Shop Registration -->
+        <div id="form-shop" style="display:none;">
+          <div class="row">
+            <input id="shopName" placeholder="দোকানের নাম (যেমন: The Sunnah Hub)" />
+            <input id="shopOwner" placeholder="মালিকের নাম" />
+          </div>
+          <div class="row">
+            <input id="shopPhone" placeholder="দোকানের WhatsApp / ফোন" />
+            <input id="shopCategory" placeholder="ক্যাটাগরি (Attar, Fashion, Gadget)" />
+          </div>
+          <div class="row">
+            <input id="shopPass" type="password" placeholder="শপ পাসওয়ার্ড / PIN" />
+            <input id="shopArea" placeholder="এলাকা / ঠিকানা" />
+          </div>
+          <button class="btn" onclick="registerShop()">Shop রেজিস্টার করুন</button>
+        </div>
+
+        <!-- Admin Registration / Login -->
+        <div id="form-admin" style="display:none;">
+          <div class="row">
+            <input id="adminName" placeholder="Admin নাম" />
+            <input id="adminPhone" placeholder="Admin ফোন / ইউজার" />
+            <input id="adminPass" type="password" placeholder="Admin পাসওয়ার্ড" />
+          </div>
+          <div class="row">
+            <button class="btn" onclick="registerAdmin()">Admin রেজিস্টার করুন</button>
+            <button class="btn-outline" onclick="loginAdmin()">Admin লগইন</button>
+            <button class="btn-outline" onclick="logoutSession()">লগআউট</button>
+          </div>
+          <div class="muted">নোট: প্রথমবার Admin রেজিস্টার করলে এই ব্রাউজারে সেভ হবে; নিরাপত্তার জন্য প্রোডাকশনে ব্যাকএন্ড/Supabase বা Firebase Auth ব্যবহার করা উচিত।</div>
+        </div>
+
+        <div id="authStatus" class="muted" style="margin-top:8px;"></div>
+      </section>
+
+      <!-- Seller Add Product -->
+      <section class="panel">
+        <h3>প্রোডাক্ট যোগ করুন (Registered Shop / Admin)</h3>
         <div class="row">
-          <input id="newStoreName" placeholder="স্টোরের নাম (যেমন: Sylhet Attar House)" />
+          <select id="newStoreSelect"></select>
           <input id="newProdTitle" placeholder="প্রোডাক্টের নাম" />
         </div>
         <div class="row">
@@ -89,6 +156,13 @@
           <input id="newProdImg" placeholder="ছবির URL (ঐচ্ছিক)" />
         </div>
         <button class="btn" onclick="addProduct()">প্রোডাক্ট প্রকাশ করুন</button>
+      </section>
+
+      <!-- Admin Directory -->
+      <section class="panel" id="adminDirectory" style="display:none;">
+        <h3>Admin প্যানেল — রেজিস্টার্ড Shop ও Customer তালিকা</h3>
+        <div id="shopsList"></div>
+        <div id="customersList" style="margin-top:10px;"></div>
       </section>
     </main>
 
@@ -139,17 +213,24 @@
   <script>
     const WHATSAPP_NUMBER = "8801782410548";
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzgi0aQQfGIE_k5ipxplAqN558jfe1PjyCAAmgAvnS4cydQ6ZGS6833jELLcQshiEIS/exec";
-    const STORAGE_KEY = "bd_bazaar_state_v2";
+    const STORAGE_KEY = "bd_bazaar_state_v3";
 
     const defaultProducts = [
       { id: 1, store: "The Sunnah Hub", title: "Royal Oud Attar 6ml", price: 650, img: "https://images.unsplash.com/photo-1594035910387-fea47794261f?w=500" },
       { id: 2, store: "Sylhet Fashion", title: "Cotton Panjabi", price: 1450, img: "https://images.unsplash.com/photo-1617137968427-85924c800a22?w=500" },
-      { id: 3, store: "Gadget Point", title: "Wireless Earbuds", price: 1190, img: "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=500" },
-      { id: 4, store: "The Sunnah Hub", title: "Gift Box Combo", price: 1850, img: "https://images.unsplash.com/photo-1541643600914-78b084683601?w=500" }
+      { id: 3, store: "Gadget Point", title: "Wireless Earbuds", price: 1190, img: "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=500" }
     ];
 
     let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
       products: defaultProducts,
+      shops: [
+        { name: "The Sunnah Hub", owner: "Admin", phone: "01782410548", category: "Attar", area: "Sylhet", status: "Active" },
+        { name: "Sylhet Fashion", owner: "Demo", phone: "-", category: "Fashion", area: "Sylhet", status: "Active" },
+        { name: "Gadget Point", owner: "Demo", phone: "-", category: "Gadget", area: "Sylhet", status: "Active" }
+      ],
+      customers: [],
+      admins: [],
+      session: null, // { role: 'admin'|'shop'|'customer', name, phone }
       cart: [],
       orders: [],
       selectedStore: "ALL",
@@ -160,8 +241,130 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
+    async function postToSheet(payload) {
+      if (!GOOGLE_SCRIPT_URL) return;
+      try {
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {
+        console.warn("Sheet sync failed:", err);
+      }
+    }
+
+    function switchAuthTab(tab) {
+      ["customer", "shop", "admin"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("active", t === tab);
+        document.getElementById("form-" + t).style.display = t === tab ? "block" : "none";
+      });
+    }
+
+    function registerCustomer() {
+      const name = document.getElementById("custRegName").value.trim();
+      const phone = document.getElementById("custRegPhone").value.trim();
+      const pass = document.getElementById("custRegPass").value.trim();
+      const address = document.getElementById("custRegAddr").value.trim();
+      if (!name || !phone || !pass) return alert("নাম, ফোন ও পাসওয়ার্ড দিন।");
+
+      state.customers.unshift({ name, phone, pass, address, createdAt: new Date().toISOString() });
+      state.session = { role: "customer", name, phone };
+      document.getElementById("custName").value = name;
+      document.getElementById("custPhone").value = phone;
+      if (address) document.getElementById("custAddress").value = address;
+      saveState();
+      renderAuthUI();
+      postToSheet({ action: "register", role: "CUSTOMER", name, phone, address });
+      alert("Customer রেজিস্ট্রেশন সম্পন্ন হয়েছে!");
+    }
+
+    function registerShop() {
+      const name = document.getElementById("shopName").value.trim();
+      const owner = document.getElementById("shopOwner").value.trim();
+      const phone = document.getElementById("shopPhone").value.trim();
+      const category = document.getElementById("shopCategory").value.trim() || "General";
+      const pass = document.getElementById("shopPass").value.trim();
+      const area = document.getElementById("shopArea").value.trim();
+      if (!name || !owner || !phone || !pass) return alert("দোকানের নাম, মালিক, ফোন ও পাসওয়ার্ড দিন।");
+
+      state.shops.unshift({ name, owner, phone, category, pass, area, status: "Active" });
+      state.session = { role: "shop", name: owner, shopName: name, phone };
+      saveState();
+      renderStores();
+      renderAuthUI();
+      postToSheet({ action: "register", role: "SHOP", name, owner, phone, category, address: area });
+      alert(`Shop "${name}" রেজিস্টার হয়েছে!`);
+    }
+
+    function registerAdmin() {
+      const name = document.getElementById("adminName").value.trim();
+      const phone = document.getElementById("adminPhone").value.trim();
+      const pass = document.getElementById("adminPass").value.trim();
+      if (!name || !phone || !pass) return alert("Admin নাম, ফোন ও পাসওয়ার্ড দিন।");
+
+      if (state.admins.length > 0 && (!state.session || state.session.role !== "admin")) {
+        return alert("আগে থেকেই একটি Admin আছে। নতুন Admin যোগ করতে Admin লগইন করুন।");
+      }
+
+      state.admins.push({ name, phone, pass });
+      state.session = { role: "admin", name, phone };
+      saveState();
+      renderAuthUI();
+      postToSheet({ action: "register", role: "ADMIN", name, phone });
+      alert("Admin রেজিস্ট্রেশন ও লগইন সম্পন্ন হয়েছে!");
+    }
+
+    function loginAdmin() {
+      const phone = document.getElementById("adminPhone").value.trim();
+      const pass = document.getElementById("adminPass").value.trim();
+      const found = state.admins.find(a => a.phone === phone && a.pass === pass);
+      if (!found) return alert("ভুল Admin ফোন বা পাসওয়ার্ড।");
+      state.session = { role: "admin", name: found.name, phone: found.phone };
+      saveState();
+      renderAuthUI();
+      alert("Admin লগইন সফল!");
+    }
+
+    function logoutSession() {
+      state.session = null;
+      saveState();
+      renderAuthUI();
+    }
+
+    function renderAuthUI() {
+      const badge = document.getElementById("sessionBadge");
+      const status = document.getElementById("authStatus");
+      const adminDir = document.getElementById("adminDirectory");
+
+      if (!state.session) {
+        badge.textContent = "Guest";
+        status.textContent = "লগইন নেই — Customer/Shop/Admin রেজিস্ট্রেশন করতে পারেন।";
+        adminDir.style.display = "none";
+      } else {
+        badge.textContent = `${state.session.role.toUpperCase()}: ${state.session.shopName || state.session.name}`;
+        status.textContent = `সক্রিয় অ্যাকাউন্ট: ${state.session.name} (${state.session.phone})`;
+        adminDir.style.display = state.session.role === "admin" ? "block" : "none";
+      }
+
+      const storeSel = document.getElementById("newStoreSelect");
+      const shopNames = [...new Set([...state.shops.map(s => s.name), ...state.products.map(p => p.store)])];
+      storeSel.innerHTML = shopNames.map(s => `<option value="${s}">${s}</option>`).join("");
+      if (state.session && state.session.role === "shop" && state.session.shopName) {
+        storeSel.value = state.session.shopName;
+      }
+
+      document.getElementById("shopsList").innerHTML =
+        `<strong>Shops (${state.shops.length})</strong>` +
+        (state.shops.map(s => `<div class="list-item"><div><strong>${s.name}</strong> • ${s.category || ""} • ${s.phone}</div><span class="badge">${s.status}</span></div>`).join("") || `<div class="muted">নেই</div>`);
+
+      document.getElementById("customersList").innerHTML =
+        `<strong>Customers (${state.customers.length})</strong>` +
+        (state.customers.map(c => `<div class="list-item"><div><strong>${c.name}</strong> • ${c.phone} • ${c.address || ""}</div><span class="badge">Customer</span></div>`).join("") || `<div class="muted">নেই</div>`);
+    }
+
     function getStores() {
-      return [...new Set(state.products.map(p => p.store))];
+      return [...new Set([...state.shops.map(s => s.name), ...state.products.map(p => p.store)])];
     }
 
     function renderStores() {
@@ -171,7 +374,7 @@
       select.value = state.selectedStore;
 
       const chips = document.getElementById("storeChips");
-      chips.innerHTML = [`ALL`, ...stores].map(s => `
+      chips.innerHTML = ["ALL", ...stores].map(s => `
         <button class="chip ${state.selectedStore === s ? 'active' : ''}" onclick="setStore('${s.replace(/'/g, "\\'")}')">
           ${s === 'ALL' ? 'সব স্টোর' : s}
         </button>
@@ -193,8 +396,7 @@
         return matchStore && matchText;
       });
 
-      const grid = document.getElementById("productGrid");
-      grid.innerHTML = list.map(p => `
+      document.getElementById("productGrid").innerHTML = list.map(p => `
         <div class="card">
           <img src="${p.img || 'https://via.placeholder.com/300x180?text=Product'}" alt="${p.title}" />
           <div class="card-body">
@@ -208,7 +410,7 @@
     }
 
     function addProduct() {
-      const store = document.getElementById("newStoreName").value.trim();
+      const store = document.getElementById("newStoreSelect").value.trim();
       const title = document.getElementById("newProdTitle").value.trim();
       const price = Number(document.getElementById("newProdPrice").value);
       const img = document.getElementById("newProdImg").value.trim();
@@ -218,7 +420,6 @@
       saveState();
       renderStores();
       renderProducts();
-      document.getElementById("newStoreName").value = "";
       document.getElementById("newProdTitle").value = "";
       document.getElementById("newProdPrice").value = "";
       document.getElementById("newProdImg").value = "";
@@ -287,33 +488,6 @@
       renderOrders();
     }
 
-    async function sendToSheet(order) {
-      if (!GOOGLE_SCRIPT_URL) return;
-      try {
-        await fetch(GOOGLE_SCRIPT_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            id: order.id,
-            status: order.mode,
-            senderName: order.stores.join(", "),
-            senderPhone: "-",
-            receiverName: order.name,
-            receiverPhone: order.phone,
-            address: `${order.address} | Map: ${order.mapLink}`,
-            zoneText: `${order.stores.length} স্টোর (আলাদা চার্জ)`,
-            weight: order.items.reduce((s, i) => s + i.qty, 0) + " pcs",
-            desc: order.items.map(i => `[${i.store}] ${i.title} x${i.qty}`).join("; "),
-            cod: order.subtotal,
-            charge: order.delivery
-          })
-        });
-      } catch (err) {
-        console.warn("Sheet sync failed:", err);
-      }
-    }
-
     async function placeOrder(mode) {
       const name = document.getElementById("custName").value.trim();
       const phone = document.getElementById("custPhone").value.trim();
@@ -342,7 +516,20 @@
       saveState();
       renderCart();
 
-      sendToSheet(order);
+      postToSheet({
+        id: order.id,
+        status: order.mode,
+        senderName: order.stores.join(", "),
+        senderPhone: "-",
+        receiverName: order.name,
+        receiverPhone: order.phone,
+        address: `${order.address} | Map: ${order.mapLink}`,
+        zoneText: `${order.stores.length} স্টোর (আলাদা চার্জ)`,
+        weight: order.items.reduce((s, i) => s + i.qty, 0) + " pcs",
+        desc: order.items.map(i => `[${i.store}] ${i.title} x${i.qty}`).join("; "),
+        cod: order.subtotal,
+        charge: order.delivery
+      });
 
       if (mode === "WA") {
         const lines = order.items.map(i => `- [${i.store}] ${i.title} x${i.qty} = ৳${i.price * i.qty}`).join("\n");
@@ -366,7 +553,6 @@
         `).join("") + `</div>`;
     }
 
-    // Leaflet Map Setup
     const map = L.map("map").setView([state.location.lat, state.location.lng], 13);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(map);
     let marker = L.marker([state.location.lat, state.location.lng], { draggable: true }).addTo(map);
@@ -400,6 +586,7 @@
 
     renderStores();
     renderProducts();
+    renderAuthUI();
     renderCart();
   </script>
 </body>
