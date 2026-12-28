@@ -1,384 +1,406 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>BD Bazaar — Multi-Store Marketplace</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<style>
-:root {
---brand: #f85606;
---brand-dark: #d94800;
---bg: #f5f5f5;
---card: #ffffff;
---text: #1f2937;
---muted: #6b7280;
---border: #e5e7eb;
-}
-* { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-body { margin: 0; background: var(--bg); color: var(--text); }
-header {
-position: sticky; top: 0; z-index: 50; background: var(--brand); color: #fff;
-padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
-}
-.brand { font-size: 20px; font-weight: 800; letter-spacing: 0.3px; }
-.controls { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; max-width: 760px; }
-input, select, textarea, button {
-border-radius: 8px; border: 1px solid var(--border); padding: 9px 12px; font-size: 14px;
-}
-header input, header select { background: #fff; color: var(--text); border: none; }
-header input { flex: 1; min-width: 180px; }
-.btn { background: var(--brand); color: #fff; border: none; cursor: pointer; font-weight: 600; }
-.btn:hover { background: var(--brand-dark); }
-.btn-outline { background: #fff; color: var(--brand); border: 1px solid var(--brand); cursor: pointer; font-weight: 600; }
-.cart-btn { background: #111827; color: #fff; border: none; cursor: pointer; font-weight: 700; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BD Bazaar — Multi-Store Marketplace</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --brand: #f85606;
+      --brand-dark: #d94800;
+      --bg: #f5f5f5;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      position: sticky; top: 0; z-index: 50; background: var(--brand); color: #fff;
+      padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    }
+    .brand { font-size: 20px; font-weight: 800; letter-spacing: 0.3px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; max-width: 760px; }
+    input, select, textarea, button {
+      border-radius: 8px; border: 1px solid var(--border); padding: 9px 12px; font-size: 14px;
+    }
+    header input, header select { background: #fff; color: var(--text); border: none; }
+    header input { flex: 1; min-width: 180px; }
+    .btn { background: var(--brand); color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    .btn:hover { background: var(--brand-dark); }
+    .btn-outline { background: #fff; color: var(--brand); border: 1px solid var(--brand); cursor: pointer; font-weight: 600; }
+    .cart-btn { background: #111827; color: #fff; border: none; cursor: pointer; font-weight: 700; }
 
-.container { max-width: 1200px; margin: 18px auto; padding: 0 14px; display: grid; grid-template-columns: 1fr 370px; gap: 18px; }
-@media (max-width: 960px) { .container { grid-template-columns: 1fr; } }
+    .container { max-width: 1200px; margin: 18px auto; padding: 0 14px; display: grid; grid-template-columns: 1fr 370px; gap: 18px; }
+    @media (max-width: 960px) { .container { grid-template-columns: 1fr; } }
 
-.stores-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; }
-.chip { background: #fff; border: 1px solid var(--border); padding: 7px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; font-size: 13px; }
-.chip.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .stores-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; }
+    .chip { background: #fff; border: 1px solid var(--border); padding: 7px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; font-size: 13px; }
+    .chip.active { background: var(--brand); color: #fff; border-color: var(--brand); }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
-.card img { width: 100%; height: 150px; object-fit: cover; background: #eee; }
-.card-body { padding: 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-.store-tag { font-size: 12px; color: var(--brand); font-weight: 700; }
-.title { font-weight: 700; font-size: 15px; }
-.price { font-size: 16px; font-weight: 800; color: #111; }
-.muted { color: var(--muted); font-size: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+    .card img { width: 100%; height: 150px; object-fit: cover; background: #eee; }
+    .card-body { padding: 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .store-tag { font-size: 12px; color: var(--brand); font-weight: 700; }
+    .title { font-weight: 700; font-size: 15px; }
+    .price { font-size: 16px; font-weight: 800; color: #111; }
+    .muted { color: var(--muted); font-size: 12px; }
 
-.panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
-.panel h3 { margin: 0 0 10px; font-size: 16px; }
-.row { display: flex; gap: 8px; margin-bottom: 8px; }
-.row > * { flex: 1; min-width: 0; }
-#map { height: 220px; border-radius: 10px; border: 1px solid var(--border); margin: 8px 0; }
-.cart-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 13px; }
-.store-group-note { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 8px; padding: 7px 9px; font-size: 12px; margin-top: 8px; }
-.summary-line { display: flex; justify-content: space-between; margin: 5px 0; font-size: 14px; }
-.total { font-weight: 800; font-size: 16px; border-top: 1px solid var(--border); padding-top: 8px; }
-.order-box { background: #f9fafb; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-top: 8px; font-size: 12px; }
-</style>
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .panel h3 { margin: 0 0 10px; font-size: 16px; }
+    .row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .row > * { flex: 1; min-width: 0; }
+    #map { height: 220px; border-radius: 10px; border: 1px solid var(--border); margin: 8px 0; }
+    .cart-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 13px; }
+    .store-group-note { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 8px; padding: 7px 9px; font-size: 12px; margin-top: 8px; }
+    .summary-line { display: flex; justify-content: space-between; margin: 5px 0; font-size: 14px; }
+    .total { font-weight: 800; font-size: 16px; border-top: 1px solid var(--border); padding-top: 8px; }
+    .order-box { background: #f9fafb; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-top: 8px; font-size: 12px; }
+  </style>
 </head>
 <body>
-<header>
-<div class="brand">BD Bazaar</div>
-<div class="controls">
-<input id="searchInput" type="text" placeholder="প্রোডাক্ট বা স্টোর খুঁজুন..." />
-<select id="storeFilter"><option value="ALL">সব স্টোর</option></select>
-<button class="cart-btn" onclick="document.getElementById('cartPanel').scrollIntoView({behavior:'smooth'})">
-Cart (<span id="cartCount">0</span>)
-</button>
-</div>
-</header>
+  <header>
+    <div class="brand">BD Bazaar</div>
+    <div class="controls">
+      <input id="searchInput" type="text" placeholder="প্রোডাক্ট বা স্টোর খুঁজুন..." />
+      <select id="storeFilter"><option value="ALL">সব স্টোর</option></select>
+      <button class="cart-btn" onclick="document.getElementById('cartPanel').scrollIntoView({behavior:'smooth'})">
+        Cart (<span id="cartCount">0</span>)
+      </button>
+    </div>
+  </header>
 
-<div class="container">
-<main>
-<div class="stores-bar" id="storeChips"></div>
-<div class="grid" id="productGrid"></div>
+  <div class="container">
+    <main>
+      <div class="stores-bar" id="storeChips"></div>
+      <div class="grid" id="productGrid"></div>
 
-<section class="panel" style="margin-top: 20px;">
-<h3>নতুন স্টোর / প্রোডাক্ট যোগ করুন (Seller Demo)</h3>
-<div class="row">
-<input id="newStoreName" placeholder="স্টোরের নাম (যেমন: Sylhet Attar House)" />
-<input id="newProdTitle" placeholder="প্রোডাক্টের নাম" />
-</div>
-<div class="row">
-<input id="newProdPrice" type="number" placeholder="দাম (৳)" />
-<input id="newProdImg" placeholder="ছবির URL (ঐচ্ছিক)" />
-</div>
-<button class="btn" onclick="addProduct()">প্রোডাক্ট প্রকাশ করুন</button>
-</section>
-</main>
+      <section class="panel" style="margin-top: 20px;">
+        <h3>নতুন স্টোর / প্রোডাক্ট যোগ করুন (Seller Demo)</h3>
+        <div class="row">
+          <input id="newStoreName" placeholder="স্টোরের নাম (যেমন: Sylhet Attar House)" />
+          <input id="newProdTitle" placeholder="প্রোডাক্টের নাম" />
+        </div>
+        <div class="row">
+          <input id="newProdPrice" type="number" placeholder="দাম (৳)" />
+          <input id="newProdImg" placeholder="ছবির URL (ঐচ্ছিক)" />
+        </div>
+        <button class="btn" onclick="addProduct()">প্রোডাক্ট প্রকাশ করুন</button>
+      </section>
+    </main>
 
-<aside>
-<section class="panel" id="cartPanel">
-<h3>আপনার কার্ট</h3>
-<div id="cartItems" class="muted">কার্ট খালি আছে।</div>
-<div id="storeChargeBreakdown"></div>
+    <aside>
+      <section class="panel" id="cartPanel">
+        <h3>আপনার কার্ট</h3>
+        <div id="cartItems" class="muted">কার্ট খালি আছে।</div>
+        <div id="storeChargeBreakdown"></div>
 
-<div style="margin-top: 12px;">
-<label class="muted">ডেলিভারি জোন (প্রতিটি স্টোরের জন্য আলাদা চার্জ)</label>
-<select id="zoneSelect" style="width:100%; margin: 4px 0 8px;" onchange="renderCart()">
-<option value="60">ইনসাইড সিটি / লোকাল (৳60 / স্টোর)</option>
-<option value="100">সাব-আরবান / জেলা (৳100 / স্টোর)</option>
-<option value="130">আউটসাইড সিটি / সারাদেশ (৳130 / স্টোর)</option>
-</select>
+        <div style="margin-top: 12px;">
+          <label class="muted">ডেলিভারি জোন (প্রতিটি স্টোরের জন্য আলাদা চার্জ)</label>
+          <select id="zoneSelect" style="width:100%; margin: 4px 0 8px;" onchange="renderCart()">
+            <option value="60">ইনসাইড সিটি / লোকাল (৳60 / স্টোর)</option>
+            <option value="100">সাব-আরবান / জেলা (৳100 / স্টোর)</option>
+            <option value="130">আউটসাইড সিটি / সারাদেশ (৳130 / স্টোর)</option>
+          </select>
 
-<div class="row">
-<input id="custName" placeholder="গ্রাহকের নাম" />
-<input id="custPhone" placeholder="মোবাইল নম্বর" />
-</div>
-<textarea id="custAddress" rows="2" style="width:100%; margin-bottom:8px;" placeholder="বিস্তারিত ঠিকানা"></textarea>
+          <div class="row">
+            <input id="custName" placeholder="গ্রাহকের নাম" />
+            <input id="custPhone" placeholder="মোবাইল নম্বর" />
+          </div>
+          <textarea id="custAddress" rows="2" style="width:100%; margin-bottom:8px;" placeholder="বিস্তারিত ঠিকানা"></textarea>
 
-<div style="display:flex; justify-content:space-between; align-items:center;">
-<span class="muted">ম্যাপে লোকেশন পিন করুন</span>
-<button type="button" class="btn-outline" style="padding:5px 9px; font-size:12px;" onclick="useGPS()">GPS নিন</button>
-</div>
-<div id="map"></div>
-<div id="coordsText" class="muted">লোকেশন: 24.8949, 91.8687 (Sylhet)</div>
-</div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="muted">ম্যাপে লোকেশন পিন করুন</span>
+            <button type="button" class="btn-outline" style="padding:5px 9px; font-size:12px;" onclick="useGPS()">GPS নিন</button>
+          </div>
+          <div id="map"></div>
+          <div id="coordsText" class="muted">লোকেশন: 24.8949, 91.8687 (Sylhet)</div>
+        </div>
 
-<div style="margin-top:10px;">
-<div class="summary-line"><span>সাব-টোটাল</span><span id="subtotalText">৳0</span></div>
-<div class="summary-line"><span>ডেলিভারি চার্জ (আলাদা স্টোর)</span><span id="deliveryText">৳0</span></div>
-<div class="summary-line total"><span>সর্বমোট</span><span id="grandTotalText">৳0</span></div>
-</div>
+        <div style="margin-top:10px;">
+          <div class="summary-line"><span>সাব-টোটাল</span><span id="subtotalText">৳0</span></div>
+          <div class="summary-line"><span>ডেলিভারি চার্জ (আলাদা স্টোর)</span><span id="deliveryText">৳0</span></div>
+          <div class="summary-line total"><span>সর্বমোট</span><span id="grandTotalText">৳0</span></div>
+        </div>
 
-<div class="row" style="margin-top:10px;">
-<button class="btn" onclick="placeOrder('COD')">অর্ডার কনফার্ম (COD)</button>
-<button class="btn-outline" onclick="placeOrder('WA')">WhatsApp অর্ডার</button>
-</div>
-<div id="ordersList"></div>
-</section>
-</aside>
-</div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn" onclick="placeOrder('COD')">অর্ডার কনফার্ম (COD)</button>
+          <button class="btn-outline" onclick="placeOrder('WA')">WhatsApp অর্ডার</button>
+        </div>
+        <div id="ordersList"></div>
+      </section>
+    </aside>
+  </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-const WHATSAPP_NUMBER = "8801782410548";
-const GOOGLE_SCRIPT_URL = ""; // এখানে আপনার Apps Script Web App exec লিংক বসান
-const STORAGE_KEY = "bd_bazaar_state_v2";
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const WHATSAPP_NUMBER = "8801782410548";
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzgi0aQQfGIE_k5ipxplAqN558jfe1PjyCAAmgAvnS4cydQ6ZGS6833jELLcQshiEIS/exec";
+    const STORAGE_KEY = "bd_bazaar_state_v2";
 
-const defaultProducts = [
-{ id: 1, store: "The Sunnah Hub", title: "Royal Oud Attar 6ml", price: 650, img: "https://images.unsplash.com/photo-1594035910387-fea47794261f?w=500" },
-{ id: 2, store: "Sylhet Fashion", title: "Cotton Panjabi", price: 1450, img: "https://images.unsplash.com/photo-1617137968427-85924c800a22?w=500" },
-{ id: 3, store: "Gadget Point", title: "Wireless Earbuds", price: 1190, img: "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=500" },
-{ id: 4, store: "The Sunnah Hub", title: "Gift Box Combo", price: 1850, img: "https://images.unsplash.com/photo-1541643600914-78b084683601?w=500" }
- ];
+    const defaultProducts = [
+      { id: 1, store: "The Sunnah Hub", title: "Royal Oud Attar 6ml", price: 650, img: "https://images.unsplash.com/photo-1594035910387-fea47794261f?w=500" },
+      { id: 2, store: "Sylhet Fashion", title: "Cotton Panjabi", price: 1450, img: "https://images.unsplash.com/photo-1617137968427-85924c800a22?w=500" },
+      { id: 3, store: "Gadget Point", title: "Wireless Earbuds", price: 1190, img: "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=500" },
+      { id: 4, store: "The Sunnah Hub", title: "Gift Box Combo", price: 1850, img: "https://images.unsplash.com/photo-1541643600914-78b084683601?w=500" }
+    ];
 
-let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
-products: defaultProducts,
-cart: [],
-orders: [],
-selectedStore: "ALL",
-location: { lat: 24.8949, lng: 91.8687 }
-};
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+      products: defaultProducts,
+      cart: [],
+      orders: [],
+      selectedStore: "ALL",
+      location: { lat: 24.8949, lng: 91.8687 }
+    };
 
-function saveState() {
-localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-}
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
 
-function getStores() {
-return [...new Set(state.products.map(p => p.store))];
-}
+    function getStores() {
+      return [...new Set(state.products.map(p => p.store))];
+    }
 
-function renderStores() {
-const stores = getStores();
-const select = document.getElementById("storeFilter");
-select.innerHTML = <option value="ALL"&gt;সব স্টোর&lt;/option> + stores.map(s => <option value="${s}">${s}&lt;/option>).join("");
-select.value = state.selectedStore;
+    function renderStores() {
+      const stores = getStores();
+      const select = document.getElementById("storeFilter");
+      select.innerHTML = `<option value="ALL">সব স্টোর</option>` + stores.map(s => `<option value="${s}">${s}</option>`).join("");
+      select.value = state.selectedStore;
 
-const chips = document.getElementById("storeChips");
-chips.innerHTML = [ALL, ...stores].map(s => &lt;button class="chip ${state.selectedStore === s ? 'active' : ''}" onclick="setStore('${s.replace(/'/g, "\\'")}')"&gt; ${s === 'ALL' ? 'সব স্টোর' : s}
-</button>
-`).join("");
-}
+      const chips = document.getElementById("storeChips");
+      chips.innerHTML = [`ALL`, ...stores].map(s => `
+        <button class="chip ${state.selectedStore === s ? 'active' : ''}" onclick="setStore('${s.replace(/'/g, "\\'")}')">
+          ${s === 'ALL' ? 'সব স্টোর' : s}
+        </button>
+      `).join("");
+    }
 
-function setStore(store) {
-state.selectedStore = store;
-saveState();
-renderStores();
-renderProducts();
-}
+    function setStore(store) {
+      state.selectedStore = store;
+      saveState();
+      renderStores();
+      renderProducts();
+    }
 
-function renderProducts() {
-const q = document.getElementById("searchInput").value.trim().toLowerCase();
-const list = state.products.filter(p => {
-const matchStore = state.selectedStore === "ALL" || p.store === state.selectedStore;
-const matchText = !q || p.title.toLowerCase().includes(q) || p.store.toLowerCase().includes(q);
-return matchStore && matchText;
-});
+    function renderProducts() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const list = state.products.filter(p => {
+        const matchStore = state.selectedStore === "ALL" || p.store === state.selectedStore;
+        const matchText = !q || p.title.toLowerCase().includes(q) || p.store.toLowerCase().includes(q);
+        return matchStore && matchText;
+      });
 
-const grid = document.getElementById("productGrid");
-grid.innerHTML = list.map(p => &lt;div class="card"&gt; &lt;img src="${p.img || 'https://via.placeholder.com/300x180?text=Product'}" alt="{p.store}</div>
-<div class="title">{p.price}</div>
-<button class="btn" style="margin-top:auto;" onclick="addToCart(${p.id})"&gt;কার্টে যোগ করুন&lt;/button&gt; &lt;/div&gt; &lt;/div&gt;).join("") || <p class="muted"&gt;কোনো প্রোডাক্ট পাওয়া যায়নি।&lt;/p>;
-}
+      const grid = document.getElementById("productGrid");
+      grid.innerHTML = list.map(p => `
+        <div class="card">
+          <img src="${p.img || 'https://via.placeholder.com/300x180?text=Product'}" alt="${p.title}" />
+          <div class="card-body">
+            <div class="store-tag">${p.store}</div>
+            <div class="title">${p.title}</div>
+            <div class="price">৳${p.price}</div>
+            <button class="btn" style="margin-top:auto;" onclick="addToCart(${p.id})">কার্টে যোগ করুন</button>
+          </div>
+        </div>
+      `).join("") || `<p class="muted">কোনো প্রোডাক্ট পাওয়া যায়নি।</p>`;
+    }
 
-function addProduct() {
-const store = document.getElementById("newStoreName").value.trim();
-const title = document.getElementById("newProdTitle").value.trim();
-const price = Number(document.getElementById("newProdPrice").value);
-const img = document.getElementById("newProdImg").value.trim();
-if (!store || !title || !price) return alert("স্টোর, প্রোডাক্টের নাম ও দাম দিন।");
+    function addProduct() {
+      const store = document.getElementById("newStoreName").value.trim();
+      const title = document.getElementById("newProdTitle").value.trim();
+      const price = Number(document.getElementById("newProdPrice").value);
+      const img = document.getElementById("newProdImg").value.trim();
+      if (!store || !title || !price) return alert("স্টোর, প্রোডাক্টের নাম ও দাম দিন।");
 
-state.products.unshift({ id: Date.now(), store, title, price, img });
-saveState();
-renderStores();
-renderProducts();
-document.getElementById("newStoreName").value = "";
-document.getElementById("newProdTitle").value = "";
-document.getElementById("newProdPrice").value = "";
-document.getElementById("newProdImg").value = "";
-}
+      state.products.unshift({ id: Date.now(), store, title, price, img });
+      saveState();
+      renderStores();
+      renderProducts();
+      document.getElementById("newStoreName").value = "";
+      document.getElementById("newProdTitle").value = "";
+      document.getElementById("newProdPrice").value = "";
+      document.getElementById("newProdImg").value = "";
+    }
 
-function addToCart(id) {
-const prod = state.products.find(p => p.id === id);
-if (!prod) return;
-const existing = state.cart.find(i => i.id === id);
-if (existing) existing.qty += 1;
-else state.cart.push({ ...prod, qty: 1 });
-saveState();
-renderCart();
-}
+    function addToCart(id) {
+      const prod = state.products.find(p => p.id === id);
+      if (!prod) return;
+      const existing = state.cart.find(i => i.id === id);
+      if (existing) existing.qty += 1;
+      else state.cart.push({ ...prod, qty: 1 });
+      saveState();
+      renderCart();
+    }
 
-function changeQty(id, delta) {
-const item = state.cart.find(i => i.id === id);
-if (!item) return;
-item.qty += delta;
-if (item.qty <= 0) state.cart = state.cart.filter(i => i.id !== id);
-saveState();
-renderCart();
-}
+    function changeQty(id, delta) {
+      const item = state.cart.find(i => i.id === id);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) state.cart = state.cart.filter(i => i.id !== id);
+      saveState();
+      renderCart();
+    }
 
-function renderCart() {
-const container = document.getElementById("cartItems");
-const breakdownBox = document.getElementById("storeChargeBreakdown");
-const count = state.cart.reduce((s, i) => s + i.qty, 0);
-document.getElementById("cartCount").textContent = count;
+    function renderCart() {
+      const container = document.getElementById("cartItems");
+      const breakdownBox = document.getElementById("storeChargeBreakdown");
+      const count = state.cart.reduce((s, i) => s + i.qty, 0);
+      document.getElementById("cartCount").textContent = count;
 
-const uniqueStores = [...new Set(state.cart.map(i => i.store))];
-const zoneCharge = Number(document.getElementById("zoneSelect").value);
+      const uniqueStores = [...new Set(state.cart.map(i => i.store))];
+      const zoneCharge = Number(document.getElementById("zoneSelect").value);
 
-if (!state.cart.length) {
-container.innerHTML = <div class="muted"&gt;কার্ট খালি আছে।&lt;/div>;
-breakdownBox.innerHTML = "";
-} else {
-container.innerHTML = state.cart.map(i => &lt;div class="cart-item"&gt; &lt;div&gt; &lt;div&gt;&lt;strong&gt;${i.title}</strong></div>
-<div class="muted">{i.price}</div>
-</div>
-<div>
-<button onclick="changeQty({i.qty}</span>
-<button onclick="changeQty(${i.id}, 1)"&gt;+&lt;/button&gt; &lt;/div&gt; &lt;/div&gt;).join("");
+      if (!state.cart.length) {
+        container.innerHTML = `<div class="muted">কার্ট খালি আছে।</div>`;
+        breakdownBox.innerHTML = "";
+      } else {
+        container.innerHTML = state.cart.map(i => `
+          <div class="cart-item">
+            <div>
+              <div><strong>${i.title}</strong></div>
+              <div class="muted">${i.store} • ৳${i.price}</div>
+            </div>
+            <div>
+              <button onclick="changeQty(${i.id}, -1)">-</button>
+              <span style="margin:0 6px;">${i.qty}</span>
+              <button onclick="changeQty(${i.id}, 1)">+</button>
+            </div>
+          </div>
+        `).join("");
 
-breakdownBox.innerHTML = &lt;div class="store-group-note"&gt; &lt;strong&gt;আলাদা স্টোর ডেলিভারি হিসাব (${uniqueStores.length}টি স্টোর):</strong><br/>
-latex
-{uniqueStores.map(s =&gt; `• 
+        breakdownBox.innerHTML = `
+          <div class="store-group-note">
+            <strong>আলাদা স্টোর ডেলিভারি হিসাব (${uniqueStores.length}টি স্টোর):</strong><br/>
+            ${uniqueStores.map(s => `• ${s}: ৳${zoneCharge}`).join("<br/>")}
+          </div>
+        `;
+      }
 
-{s}: ৳${zoneCharge}).join("<br/>")}
-</div>
-`;
-}
+      const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const delivery = state.cart.length ? zoneCharge * uniqueStores.length : 0;
 
-const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
-const delivery = state.cart.length ? zoneCharge * uniqueStores.length : 0;
+      document.getElementById("subtotalText").textContent = `৳${subtotal}`;
+      document.getElementById("deliveryText").textContent = `৳${delivery}`;
+      document.getElementById("grandTotalText").textContent = `৳${subtotal + delivery}`;
+      renderOrders();
+    }
 
-document.getElementById("subtotalText").textContent = ৳${subtotal}; document.getElementById("deliveryText").textContent =৳{subtotal + delivery}`;
-renderOrders();
-}
+    async function sendToSheet(order) {
+      if (!GOOGLE_SCRIPT_URL) return;
+      try {
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: order.id,
+            status: order.mode,
+            senderName: order.stores.join(", "),
+            senderPhone: "-",
+            receiverName: order.name,
+            receiverPhone: order.phone,
+            address: `${order.address} | Map: ${order.mapLink}`,
+            zoneText: `${order.stores.length} স্টোর (আলাদা চার্জ)`,
+            weight: order.items.reduce((s, i) => s + i.qty, 0) + " pcs",
+            desc: order.items.map(i => `[${i.store}] ${i.title} x${i.qty}`).join("; "),
+            cod: order.subtotal,
+            charge: order.delivery
+          })
+        });
+      } catch (err) {
+        console.warn("Sheet sync failed:", err);
+      }
+    }
 
-async function sendToSheet(order) {
-if (!GOOGLE_SCRIPT_URL) return;
-try {
-await fetch(GOOGLE_SCRIPT_URL, {
-method: "POST",
-mode: "no-cors",
-headers: { "Content-Type": "application/json" },
-body: JSON.stringify({
-id: order.id,
-status: order.mode,
-senderName: order.stores.join(", "),
-senderPhone: "-",
-receiverName: order.name,
-receiverPhone: order.phone,
-address: ${order.address} | Map: ${order.mapLink},
-zoneText: ${order.stores.length} স্টোর (আলাদা চার্জ), weight: order.items.reduce((s, i) =&gt; s + i.qty, 0) + " pcs", desc: order.items.map(i =&gt;[${i.store}] ${i.title} x${i.qty}).join("; "),
-cod: order.subtotal,
-charge: order.delivery
-})
-});
-} catch (err) {
-console.warn("Sheet sync failed:", err);
-}
-}
+    async function placeOrder(mode) {
+      const name = document.getElementById("custName").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const address = document.getElementById("custAddress").value.trim();
+      if (!state.cart.length) return alert("আগে কার্টে প্রোডাক্ট যোগ করুন।");
+      if (!name || !phone || !address) return alert("নাম, মোবাইল নম্বর ও ঠিকানা দিন।");
 
-async function placeOrder(mode) {
-const name = document.getElementById("custName").value.trim();
-const phone = document.getElementById("custPhone").value.trim();
-const address = document.getElementById("custAddress").value.trim();
-if (!state.cart.length) return alert("আগে কার্টে প্রোডাক্ট যোগ করুন।");
-if (!name || !phone || !address) return alert("নাম, মোবাইল নম্বর ও ঠিকানা দিন।");
+      const stores = [...new Set(state.cart.map(i => i.store))];
+      const zoneCharge = Number(document.getElementById("zoneSelect").value);
+      const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const delivery = zoneCharge * stores.length;
+      const { lat, lng } = state.location;
+      const mapLink = `https://maps.google.com/?q=${lat.toFixed(5)},${lng.toFixed(5)}`;
 
-const stores = [...new Set(state.cart.map(i => i.store))];
-const zoneCharge = Number(document.getElementById("zoneSelect").value);
-const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
-const delivery = zoneCharge * stores.length;
-const { lat, lng } = state.location;
-const mapLink = https://maps.google.com/?q=${lat.toFixed(5)},${lng.toFixed(5)};
+      const order = {
+        id: "ORD-" + Date.now().toString().slice(-6),
+        name, phone, address, mapLink, stores,
+        items: [...state.cart],
+        subtotal, delivery,
+        total: subtotal + delivery,
+        mode
+      };
 
-const order = {
-id: "ORD-" + Date.now().toString().slice(-6),
-name, phone, address, mapLink, stores,
-items: [...state.cart],
-subtotal, delivery,
-total: subtotal + delivery,
-mode
-};
+      state.orders.unshift(order);
+      state.cart = [];
+      saveState();
+      renderCart();
 
-state.orders.unshift(order);
-state.cart = [];
-saveState();
-renderCart();
+      sendToSheet(order);
 
-sendToSheet(order);
+      if (mode === "WA") {
+        const lines = order.items.map(i => `- [${i.store}] ${i.title} x${i.qty} = ৳${i.price * i.qty}`).join("\n");
+        const chargeLines = stores.map(s => `- ${s}: ৳${zoneCharge}`).join("\n");
+        const msg = `নতুন অর্ডার (${order.id})\nনাম: ${name}\nফোন: ${phone}\nঠিকানা: ${address}\nম্যাপ: ${mapLink}\n\nপ্রোডাক্ট:\n${lines}\n\nডেলিভারি চার্জ (আলাদা স্টোর):\n${chargeLines}\n\nসাব-টোটাল: ৳${subtotal}\nমোট ডেলিভারি: ৳${delivery}\nসর্বমোট: ৳${order.total}`;
+        window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
+      } else {
+        alert(`অর্ডার কনফার্ম হয়েছে! Order ID: ${order.id}`);
+      }
+    }
 
-if (mode === "WA") {
-const lines = order.items.map(i => - [${i.store}] ${i.title} x${i.qty} = ৳${i.price * i.qty}).join("\n");
-const chargeLines = stores.map(s => - ${s}: ৳${zoneCharge}).join("\n");
-const msg = নতুন অর্ডার (${order.id})\nনাম: ${name}\nফোন: ${phone}\nঠিকানা: ${address}\nম্যাপ: ${mapLink}\n\nপ্রোডাক্ট:\n${lines}\n\nডেলিভারি চার্জ (আলাদা স্টোর):\n${chargeLines}\n\nসাব-টোটাল: ৳${subtotal}\nমোট ডেলিভারি: ৳${delivery}\nসর্বমোট: ৳${order.total};
-window.open(https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}, "_blank");
-} else {
-alert(অর্ডার কনফার্ম হয়েছে! Order ID: ${order.id}`);
-}
-}
+    function renderOrders() {
+      const box = document.getElementById("ordersList");
+      if (!state.orders.length) { box.innerHTML = ""; return; }
+      box.innerHTML = `<div style="margin-top:12px;"><strong>সাম্প্রতিক অর্ডার</strong>` +
+        state.orders.slice(0, 3).map(o => `
+          <div class="order-box">
+            <div><strong>${o.id}</strong> — ৳${o.total} (${o.mode})</div>
+            <div class="muted">${o.name} (${o.phone}) • ${o.stores.length} স্টোর • <a href="${o.mapLink}" target="_blank">Map</a></div>
+          </div>
+        `).join("") + `</div>`;
+    }
 
-function renderOrders() {
-const box = document.getElementById("ordersList");
-if (!state.orders.length) { box.innerHTML = ""; return; }
-box.innerHTML = <div style="margin-top:12px;"&gt;&lt;strong&gt;সাম্প্রতিক অর্ডার&lt;/strong> +
-state.orders.slice(0, 3).map(o => &lt;div class="order-box"&gt; &lt;div&gt;&lt;strong&gt;${o.id}</strong> — ৳{o.mode})</div>
-<div class="muted">{o.phone}) • {o.mapLink}" target="_blank">Map</a></div>
-</div>
-).join("") +`;
-}
+    // Leaflet Map Setup
+    const map = L.map("map").setView([state.location.lat, state.location.lng], 13);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(map);
+    let marker = L.marker([state.location.lat, state.location.lng], { draggable: true }).addTo(map);
 
-// Leaflet Map Setup
-const map = L.map("map").setView([state.location.lat, state.location.lng], 13);
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(map);
-let marker = L.marker([state.location.lat, state.location.lng], { draggable: true }).addTo(map);
+    function updateCoords(lat, lng) {
+      state.location = { lat, lng };
+      marker.setLatLng([lat, lng]);
+      document.getElementById("coordsText").textContent = `লোকেশন: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      saveState();
+    }
 
-function updateCoords(lat, lng) {
-state.location = { lat, lng };
-marker.setLatLng([lat, lng]);
-document.getElementById("coordsText").textContent = লোকেশন: ${lat.toFixed(5)}, ${lng.toFixed(5)};
-saveState();
-}
+    map.on("click", e => updateCoords(e.latlng.lat, e.latlng.lng));
+    marker.on("dragend", () => {
+      const pos = marker.getLatLng();
+      updateCoords(pos.lat, pos.lng);
+    });
 
-map.on("click", e => updateCoords(e.latlng.lat, e.latlng.lng));
-marker.on("dragend", () => {
-const pos = marker.getLatLng();
-updateCoords(pos.lat, pos.lng);
-});
+    function useGPS() {
+      if (!navigator.geolocation) return alert("এই ব্রাউজারে GPS সাপোর্ট নেই।");
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          map.setView([pos.coords.latitude, pos.coords.longitude], 16);
+          updateCoords(pos.coords.latitude, pos.coords.longitude);
+        },
+        () => alert("GPS অনুমতি দেওয়া হয়নি; ম্যাপে ট্যাপ করে পিন বসান।")
+      );
+    }
 
-function useGPS() {
-if (!navigator.geolocation) return alert("এই ব্রাউজারে GPS সাপোর্ট নেই।");
-navigator.geolocation.getCurrentPosition(
-pos => {
-map.setView([pos.coords.latitude, pos.coords.longitude], 16);
-updateCoords(pos.coords.latitude, pos.coords.longitude);
-},
-() => alert("GPS অনুমতি দেওয়া হয়নি; ম্যাপে ট্যাপ করে পিন বসান।")
-);
-}
+    document.getElementById("searchInput").addEventListener("input", renderProducts);
+    document.getElementById("storeFilter").addEventListener("change", e => setStore(e.target.value));
 
-document.getElementById("searchInput").addEventListener("input", renderProducts);
-document.getElementById("storeFilter").addEventListener("change", e => setStore(e.target.value));
-
-renderStores();
-renderProducts();
-renderCart();
-</script>
+    renderStores();
+    renderProducts();
+    renderCart();
+  </script>
 </body>
 </html>
