@@ -36,6 +36,12 @@
     .notice-warn { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; padding: 12px; border-radius: 10px; margin-bottom: 14px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
+    .status-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .st-pending { background: #fef3c7; color: #92400e; }
+    .st-confirmed { background: #dbeafe; color: #1d4ed8; }
+    .st-delivered { background: #dcfce7; color: #15803d; }
+    .st-cancelled { background: #fee2e2; color: #b91c1c; }
+    .tracker-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -218,7 +224,7 @@
 
     <section id="guestCartNotice" class="card">
       <h3 style="margin-top:0;">অর্ডার করতে Customer লগইন করুন</h3>
-      <p class="msg">Customer হিসেবে লগইন করার পর আপনার কার্ট ও ডেলিভারি ফর্ম দেখতে পাবেন।</p>
+      <p class="msg">Customer হিসেবে লগইন করার পর আপনার কার্ট, ডেলিভারি ফর্ম ও অর্ডার স্ট্যাটাস ট্র্যাকার দেখতে পাবেন।</p>
       <button onclick="openAuthDrawer('customer')">Customer লগইন করুন</button>
     </section>
 
@@ -239,6 +245,27 @@
       </div>
       <div id="cartSummary" class="msg"></div>
     </section>
+
+    <section id="myOrdersSection" class="card hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <h3 style="margin:0;">আমার অর্ডারসমূহ (Order Status Check)</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="trackCodeInput" placeholder="অর্ডার কোড (যেমন: BDB-123456)" style="max-width:220px;" oninput="renderCustomerOrders()" />
+          <button type="button" class="secondary" onclick="loadCustomerOrders()">রিফ্রেশ</button>
+        </div>
+      </div>
+
+      <div id="orderTrackerDetail" class="tracker-box hidden"></div>
+
+      <div style="overflow:auto;">
+        <table>
+          <thead>
+            <tr><th>কোড</th><th>স্টোর</th><th>মোট</th><th>বর্তমান অবস্থা</th><th>অ্যাকশন</th></tr>
+          </thead>
+          <tbody id="myOrdersBody"></tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
   <script>
@@ -256,6 +283,8 @@
       shops: [],
       products: [],
       approvalUsers: [],
+      myOrders: [],
+      selectedOrderId: null,
       cart: [],
       selectedStore: "ALL",
       activeView: "products",
@@ -265,10 +294,19 @@
       passwordRecoveryMode: false
     };
 
+    let ordersChannel = null;
+
     const ROLE_LABELS = {
       customer: "Customer",
       shop: "Shop Owner",
       admin: "Admin"
+    };
+
+    const STATUS_META = {
+      Pending: { label: "Pending (অপেক্ষমাণ)", cls: "st-pending", step: 1, note: "আপনার অর্ডারটি গ্রহণ করা হয়েছে, কনফার্মেশনের অপেক্ষায় আছে।" },
+      Confirmed: { label: "Confirmed (কনফার্মড)", cls: "st-confirmed", step: 2, note: "দোকান/অ্যাডমিন অর্ডার কনফার্ম করেছে, ডেলিভারির প্রস্তুতি চলছে।" },
+      Delivered: { label: "Delivered (ডেলিভার্ড)", cls: "st-delivered", step: 3, note: "অর্ডারটি সফলভাবে ডেলিভারি সম্পন্ন হয়েছে।" },
+      Cancelled: { label: "Cancelled (বাতিল)", cls: "st-cancelled", step: 0, note: "অর্ডারটি বাতিল করা হয়েছে। বিস্তারিত জানতে WhatsApp-এ যোগাযোগ করুন।" }
     };
 
     function currentRole() {
@@ -514,17 +552,24 @@
 
     async function logoutUser() {
       try {
+        if (ordersChannel) {
+          await sb.removeChannel(ordersChannel);
+          ordersChannel = null;
+        }
         await sb.auth.signOut();
         state.user = null;
         state.profile = null;
         state.products = [];
         state.approvalUsers = [];
+        state.myOrders = [];
+        state.selectedOrderId = null;
         state.cart = [];
         state.selectedStore = "ALL";
         state.activeView = "products";
         state.passwordRecoveryMode = false;
         state.authDrawerOpen = true;
         document.getElementById("recoveryBox").classList.add("hidden");
+        document.getElementById("myOrdersSection").classList.add("hidden");
         document.getElementById("custName").value = "";
         document.getElementById("custPhone").value = "";
         document.getElementById("custAddress").value = "";
@@ -538,6 +583,26 @@
       }
     }
 
+    function setupRealtimeOrders() {
+      if (ordersChannel) {
+        sb.removeChannel(ordersChannel);
+        ordersChannel = null;
+      }
+      if (!state.user) return;
+
+      ordersChannel = sb
+        .channel("bdbazaar-orders-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, async () => {
+          const role = currentRole();
+          if (role === "customer") {
+            await loadCustomerOrders();
+          } else if ((role === "admin" || role === "shop") && isRoleApproved()) {
+            await loadOrders();
+          }
+        })
+        .subscribe();
+    }
+
     async function syncSession(session, fallbackRole = null) {
       const prevProfile = state.profile;
       state.user = session?.user || null;
@@ -546,6 +611,7 @@
         state.profile = null;
         state.products = [];
         state.approvalUsers = [];
+        state.myOrders = [];
         state.authDrawerOpen = true;
         renderProducts();
         updateAuthUI();
@@ -608,12 +674,15 @@
       await loadShopsAndProducts();
 
       const role = currentRole();
-      if ((role === "admin" || role === "shop") && isRoleApproved()) {
+      if (role === "customer") {
+        await loadCustomerOrders();
+      } else if ((role === "admin" || role === "shop") && isRoleApproved()) {
         await loadOrders();
         if (role === "admin") {
           await loadApprovalUsers();
         }
       }
+      setupRealtimeOrders();
     }
 
     function updateAuthUI() {
@@ -639,6 +708,7 @@
       const guestNotice = document.getElementById("guestCatalogNotice");
       const cartSection = document.getElementById("cartSection");
       const guestCartNotice = document.getElementById("guestCartNotice");
+      const myOrdersSection = document.getElementById("myOrdersSection");
       const headerCartBtn = document.getElementById("headerCartBtn");
       const headerLogoutBtn = document.getElementById("headerLogoutBtn");
 
@@ -654,6 +724,7 @@
         guestNotice.classList.remove("hidden");
         cartSection.classList.add("hidden");
         guestCartNotice.classList.remove("hidden");
+        myOrdersSection.classList.add("hidden");
         headerCartBtn.classList.add("hidden");
         headerLogoutBtn.classList.add("hidden");
         headerAuthBtn.classList.remove("hidden");
@@ -685,6 +756,7 @@
 
       headerCartBtn.classList.toggle("hidden", !isCustomer);
       cartSection.classList.toggle("hidden", !isCustomer);
+      myOrdersSection.classList.toggle("hidden", !isCustomer);
 
       headerAuthBtn.classList.toggle("hidden", !isCustomer);
       const shouldShowAuth = state.authDrawerOpen || state.passwordRecoveryMode;
@@ -1193,19 +1265,130 @@
         const total = subtotal + delivery_charge;
         const order_code = "BDB-" + Date.now().toString().slice(-6);
 
-        const { error } = await sb.from("orders").insert({
+        const payload = {
           order_code, customer_name, phone, address, map_link,
           stores: stores.join(", "), items: state.cart, subtotal, delivery_charge, total,
           mode: document.getElementById("deliveryZone").value, status: "Pending"
-        });
+        };
+
+        let { error } = await sb.from("orders").insert({ ...payload, user_id: state.user.id });
+        if (error && String(error.message || "").toLowerCase().includes("user_id")) {
+          const fallback = await sb.from("orders").insert(payload);
+          error = fallback.error;
+        }
         if (error) throw error;
 
         state.cart = [];
         renderCart();
-        alert(`অর্ডার সম্পন্ন! কোড: ${order_code}\nAdmin WhatsApp: ${ADMIN_WHATSAPP}`);
+        await loadCustomerOrders();
+        document.getElementById("myOrdersSection").scrollIntoView({ behavior: "smooth" });
+        alert(`অর্ডার সম্পন্ন! কোড: ${order_code}\nনিচের "আমার অর্ডারসমূহ" সেকশন থেকে স্ট্যাটাস চেক করতে পারবেন।`);
       } catch (err) {
         alert("অর্ডার এরর: " + (err.message || err));
       }
+    }
+
+    async function loadCustomerOrders() {
+      const sec = document.getElementById("myOrdersSection");
+      const body = document.getElementById("myOrdersBody");
+      if (!sec || !body) return;
+
+      if (!state.user || currentRole() !== "customer") {
+        sec.classList.add("hidden");
+        return;
+      }
+
+      sec.classList.remove("hidden");
+      body.innerHTML = `<tr><td colspan="5">অর্ডার স্ট্যাটাস লোড হচ্ছে...</td></tr>`;
+
+      try {
+        const custPhone = normalizePhone(state.profile?.phone || document.getElementById("custPhone")?.value || "");
+        const { data, error } = await sb.from("orders").select("*").order("id", { ascending: false }).limit(30);
+        if (error) throw error;
+
+        state.myOrders = (data || []).filter(o => {
+          if (o.user_id && o.user_id === state.user.id) return true;
+          if (custPhone && normalizePhone(o.phone) === custPhone) return true;
+          return false;
+        });
+
+        renderCustomerOrders();
+      } catch (err) {
+        body.innerHTML = `<tr><td colspan="5">অর্ডার লোড করা যায়নি: ${err.message || err}</td></tr>`;
+      }
+    }
+
+    function renderOrderTrackerDetail(order) {
+      const box = document.getElementById("orderTrackerDetail");
+      if (!box) return;
+      if (!order) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+      const meta = STATUS_META[order.status] || STATUS_META.Pending;
+      const itemsHtml = Array.isArray(order.items) && order.items.length
+        ? order.items.map(i => `${i.title} (${i.store_name}) × ${i.qty}`).join(", ")
+        : (order.stores || "-");
+
+      box.classList.remove("hidden");
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
+          <strong>অর্ডার ট্র্যাকার: ${order.order_code}</strong>
+          <span class="status-pill ${meta.cls}">${meta.label}</span>
+        </div>
+        <div class="msg" style="margin-top:6px;">${meta.note}</div>
+        <div class="msg" style="margin-top:4px;">আইটেম: ${itemsHtml} | ডেলিভারি ঠিকানা: ${order.address || "-"} | মোট: ৳${order.total}</div>
+      `;
+    }
+
+    function trackOrderById(id) {
+      state.selectedOrderId = id;
+      const found = state.myOrders.find(o => o.id === id) || null;
+      renderOrderTrackerDetail(found);
+      document.getElementById("orderTrackerDetail").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function renderCustomerOrders() {
+      const body = document.getElementById("myOrdersBody");
+      if (!body) return;
+      const codeFilter = (document.getElementById("trackCodeInput")?.value || "").trim().toLowerCase();
+
+      const rows = state.myOrders.filter(o => {
+        if (!codeFilter) return true;
+        return String(o.order_code || "").toLowerCase().includes(codeFilter);
+      });
+
+      if (!rows.length) {
+        body.innerHTML = `<tr><td colspan="5">কোনো অর্ডার পাওয়া যায়নি।</td></tr>`;
+        renderOrderTrackerDetail(null);
+        return;
+      }
+
+      const activeOrder = rows.find(o => o.id === state.selectedOrderId) || rows[0];
+      renderOrderTrackerDetail(activeOrder);
+
+      body.innerHTML = "";
+      rows.forEach(o => {
+        const meta = STATUS_META[o.status] || STATUS_META.Pending;
+        const waText = encodeURIComponent(
+          `BD Bazaar অর্ডার স্ট্যাটাস জানতে চাই\nকোড: ${o.order_code}\nমোট: ৳${o.total}\nবর্তমান অবস্থা: ${o.status}`
+        );
+        const waUrl = `https://wa.me/88${normalizePhone(ADMIN_WHATSAPP)}?text=${waText}`;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${o.order_code}</strong></td>
+          <td>${o.stores || "-"}</td>
+          <td>৳${o.total}</td>
+          <td><span class="status-pill ${meta.cls}">${meta.label}</span></td>
+          <td style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="secondary" onclick="trackOrderById(${o.id})">স্ট্যাটাস দেখুন</button>
+            <a href="${waUrl}" target="_blank" rel="noopener" style="background:#16a34a;color:#fff;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;">WhatsApp</a>
+          </td>
+        `;
+        body.appendChild(tr);
+      });
     }
 
     async function loadOrders() {
