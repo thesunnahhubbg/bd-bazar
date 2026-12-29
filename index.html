@@ -53,7 +53,13 @@
   </header>
 
   <main>
-    <section id="catalogSection" class="card">
+    <section id="guestCatalogNotice" class="card">
+      <h3 style="margin-top:0;">প্রোডাক্ট দেখতে লগইন করুন</h3>
+      <p class="msg">Customer, Shop Owner অথবা Admin হিসেবে লগইন বা রেজিস্ট্রেশন করার পর সব প্রোডাক্ট দেখতে পাবেন।</p>
+      <button onclick="scrollToAuth()">লগইন / রেজিস্টার করুন</button>
+    </section>
+
+    <section id="catalogSection" class="card hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <h3 id="catalogTitle" style="margin:0;">সব প্রোডাক্ট</h3>
         <button class="secondary" onclick="showAllProducts()">সব প্রোডাক্ট দেখুন</button>
@@ -308,6 +314,8 @@
         await sb.auth.signOut();
         state.user = null;
         state.profile = null;
+        state.products = [];
+        renderProducts();
         updateAuthUI();
       } catch (err) {
         alert("লগআউট এরর: " + (err.message || err));
@@ -320,6 +328,8 @@
 
       if (!state.user) {
         state.profile = null;
+        state.products = [];
+        renderProducts();
         updateAuthUI();
         return;
       }
@@ -373,13 +383,20 @@
       const status = document.getElementById("authStatus");
       const panel = document.getElementById("controlPanel");
       const adminShopSec = document.getElementById("adminShopSection");
+      const catalogSection = document.getElementById("catalogSection");
+      const guestNotice = document.getElementById("guestCatalogNotice");
 
       if (!state.user) {
         badge.textContent = "Guest";
         status.textContent = "লগইন করা নেই।";
         panel.classList.add("hidden");
+        if (catalogSection) catalogSection.classList.add("hidden");
+        if (guestNotice) guestNotice.classList.remove("hidden");
         return;
       }
+
+      if (catalogSection) catalogSection.classList.remove("hidden");
+      if (guestNotice) guestNotice.classList.add("hidden");
 
       const role = (state.profile?.role || "customer").toLowerCase();
       const label = ROLE_LABELS[role] || role;
@@ -398,6 +415,11 @@
     }
 
     async function loadShopsAndProducts() {
+      if (!state.user) {
+        state.products = [];
+        renderProducts();
+        return;
+      }
       try {
         const [shopsRes, prodRes] = await Promise.all([
           sb.from("shops").select("*").order("id"),
@@ -687,7 +709,6 @@
     });
 
     (async function init() {
-      await loadShopsAndProducts();
       const { data } = await sb.auth.getSession();
       await syncSession(data.session);
     })();
