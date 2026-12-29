@@ -48,6 +48,7 @@
         <span id="roleBadge" class="badge">Guest</span>
         <button class="secondary" onclick="scrollToAuth()">অ্যাকাউন্ট</button>
         <button class="secondary" onclick="scrollToCart()">Cart (<span id="cartCount">0</span>)</button>
+        <button id="headerLogoutBtn" class="secondary hidden" onclick="logoutUser()">লগআউট</button>
       </div>
     </div>
   </header>
@@ -90,7 +91,7 @@
         <input id="loginIdentifier" placeholder="মোবাইল নম্বর (017...) অথবা ইমেইল" />
         <input id="loginPassword" type="password" placeholder="পাসওয়ার্ড" />
         <button id="loginSubmitBtn" onclick="loginUser()">Customer লগইন করুন</button>
-        <button class="secondary" onclick="logoutUser()">লগআউট</button>
+        <button id="loginLogoutBtn" class="secondary hidden" onclick="logoutUser()">লগআউট</button>
       </div>
 
       <div id="registerForm" class="form-grid hidden">
@@ -385,6 +386,8 @@
       const adminShopSec = document.getElementById("adminShopSection");
       const catalogSection = document.getElementById("catalogSection");
       const guestNotice = document.getElementById("guestCatalogNotice");
+      const headerLogoutBtn = document.getElementById("headerLogoutBtn");
+      const loginLogoutBtn = document.getElementById("loginLogoutBtn");
 
       if (!state.user) {
         badge.textContent = "Guest";
@@ -392,11 +395,15 @@
         panel.classList.add("hidden");
         if (catalogSection) catalogSection.classList.add("hidden");
         if (guestNotice) guestNotice.classList.remove("hidden");
+        if (headerLogoutBtn) headerLogoutBtn.classList.add("hidden");
+        if (loginLogoutBtn) loginLogoutBtn.classList.add("hidden");
         return;
       }
 
       if (catalogSection) catalogSection.classList.remove("hidden");
       if (guestNotice) guestNotice.classList.add("hidden");
+      if (headerLogoutBtn) headerLogoutBtn.classList.remove("hidden");
+      if (loginLogoutBtn) loginLogoutBtn.classList.remove("hidden");
 
       const role = (state.profile?.role || "customer").toLowerCase();
       const label = ROLE_LABELS[role] || role;
