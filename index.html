@@ -21,7 +21,7 @@
     .badge { background: rgba(255,255,255,0.2); padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
     main { max-width: 1100px; margin: 18px auto; padding: 0 14px 60px; display: grid; gap: 18px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-    .view-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .view-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
     .store-pills { display: flex; flex-wrap: wrap; gap: 8px; }
     .pill { background: #fff7ed; color: var(--primary); border: 1px solid #fdba74; padding: 6px 12px; border-radius: 999px; font-size: 13px; cursor: pointer; }
     .pill.active { background: var(--primary); color: #fff; }
@@ -49,7 +49,7 @@
           <option value="ALL">সব স্টোর</option>
         </select>
         <span id="roleBadge" class="badge">Guest</span>
-        <button class="secondary" onclick="scrollToAuth()">অ্যাকাউন্ট</button>
+        <button id="headerAuthBtn" class="secondary" onclick="toggleAuthDrawer()">অ্যাকাউন্ট</button>
         <button id="headerCartBtn" class="secondary hidden" onclick="scrollToCart()">Cart (<span id="cartCount">0</span>)</button>
         <button id="headerLogoutBtn" class="secondary hidden" onclick="logoutUser()">লগআউট</button>
       </div>
@@ -59,15 +59,18 @@
   <main>
     <section id="workspaceNav" class="card hidden">
       <div class="view-bar">
-        <button id="btnViewProducts" onclick="switchWorkspaceView('products')">Products</button>
-        <button id="btnViewControl" class="secondary hidden" onclick="switchWorkspaceView('control')">Control Panel</button>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <button id="btnViewProducts" onclick="switchWorkspaceView('products')">Products</button>
+          <button id="btnViewControl" class="secondary hidden" onclick="switchWorkspaceView('control')">Control Panel</button>
+        </div>
+        <span id="workspaceRoleNote" class="msg" style="margin:0;"></span>
       </div>
     </section>
 
     <section id="guestCatalogNotice" class="card">
-      <h3 style="margin-top:0;">প্রোডাক্ট দেখতে লগইন করুন</h3>
-      <p class="msg">Customer, Shop Owner অথবা Admin হিসেবে লগইন বা রেজিস্ট্রেশন করার পর সব প্রোডাক্ট দেখতে পাবেন।</p>
-      <button onclick="scrollToAuth()">লগইন / রেজিস্টার করুন</button>
+      <h3 style="margin-top:0;">BD Bazaar-এ স্বাগতম</h3>
+      <p class="msg">Customer, Shop Owner অথবা Admin—যার যার আলাদা অ্যাকাউন্ট দিয়ে লগইন করুন।</p>
+      <button onclick="openAuthDrawer()">লগইন / রেজিস্টার করুন</button>
     </section>
 
     <section id="catalogSection" class="card hidden">
@@ -81,40 +84,47 @@
     </section>
 
     <section id="authSection" class="card">
-      <h3 style="margin-top:0;">আলাদা লগইন ও রেজিস্ট্রেশন (Admin / Shop Owner / Customer)</h3>
-
-      <div class="tab-label">লগইন অপশন</div>
-      <div class="tabs">
-        <button id="tab-login-customer" onclick="switchAuthMode('login', 'customer')">Customer Login</button>
-        <button id="tab-login-shop" class="secondary" onclick="switchAuthMode('login', 'shop')">Shop Owner Login</button>
-        <button id="tab-login-admin" class="secondary" onclick="switchAuthMode('login', 'admin')">Admin Login</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <h3 id="authHeading" style="margin:0;">আলাদা লগইন ও রেজিস্ট্রেশন (Admin / Shop Owner / Customer)</h3>
+        <button id="closeAuthBtn" class="secondary hidden" onclick="closeAuthDrawer()">বন্ধ করুন</button>
       </div>
 
-      <div class="tab-label">রেজিস্ট্রেশন অপশন (ফোন নম্বর দিয়ে)</div>
-      <div class="tabs">
-        <button id="tab-reg-customer" class="secondary" onclick="switchAuthMode('register', 'customer')">Customer Register</button>
-        <button id="tab-reg-shop" class="secondary" onclick="switchAuthMode('register', 'shop')">Shop Owner Register</button>
-        <button id="tab-reg-admin" class="secondary" onclick="switchAuthMode('register', 'admin')">Admin Register</button>
+      <div id="authTabsWrap">
+        <div class="tab-label">লগইন অপশন</div>
+        <div class="tabs">
+          <button id="tab-login-customer" onclick="switchAuthMode('login', 'customer')">Customer Login</button>
+          <button id="tab-login-shop" class="secondary" onclick="switchAuthMode('login', 'shop')">Shop Owner Login</button>
+          <button id="tab-login-admin" class="secondary" onclick="switchAuthMode('login', 'admin')">Admin Login</button>
+        </div>
+
+        <div class="tab-label">রেজিস্ট্রেশন অপশন (ফোন নম্বর দিয়ে)</div>
+        <div class="tabs">
+          <button id="tab-reg-customer" class="secondary" onclick="switchAuthMode('register', 'customer')">Customer Register</button>
+          <button id="tab-reg-shop" class="secondary" onclick="switchAuthMode('register', 'shop')">Shop Owner Register</button>
+          <button id="tab-reg-admin" class="secondary" onclick="switchAuthMode('register', 'admin')">Admin Register</button>
+        </div>
+
+        <div id="loginForm" class="form-grid">
+          <input id="loginIdentifier" name="login_id" autocomplete="username" placeholder="মোবাইল নম্বর (017...) অথবা ইমেইল" />
+          <input id="loginPassword" name="login_pass" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড" />
+          <button id="loginSubmitBtn" onclick="loginUser()">Customer লগইন করুন</button>
+        </div>
+
+        <div id="registerForm" class="form-grid hidden">
+          <input id="regName" name="reg_name" autocomplete="off" placeholder="পূর্ণ নাম" />
+          <input id="regPhone" name="reg_phone" autocomplete="off" placeholder="মোবাইল নম্বর (আবশ্যক, যেমন: 01712345678)" />
+          <input id="regEmail" name="reg_email" type="email" autocomplete="off" placeholder="ইমেইল (ঐচ্ছিক—না দিলে ফোন দিয়েই হবে)" />
+          <input id="regShopName" name="reg_shop" autocomplete="off" class="hidden" placeholder="দোকানের নাম (Shop Owner এর জন্য)" />
+          <input id="regArea" name="reg_area" autocomplete="off" class="hidden" placeholder="এলাকা (যেমন: Sylhet)" />
+          <input id="regPassword" name="reg_pass" type="password" autocomplete="new-password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" />
+          <button id="regSubmitBtn" onclick="registerUser()">Customer রেজিস্টার করুন</button>
+        </div>
       </div>
 
-      <div id="loginForm" class="form-grid">
-        <input id="loginIdentifier" name="login_id" autocomplete="username" placeholder="মোবাইল নম্বর (017...) অথবা ইমেইল" />
-        <input id="loginPassword" name="login_pass" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড" />
-        <button id="loginSubmitBtn" onclick="loginUser()">Customer লগইন করুন</button>
-        <button id="loginLogoutBtn" class="secondary hidden" onclick="logoutUser()">লগআউট</button>
+      <div id="loggedInAccountBox" class="hidden" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+        <div id="authStatus" class="msg" style="margin:0;">লগইন করা নেই।</div>
+        <button class="danger" onclick="logoutUser()">লগআউট</button>
       </div>
-
-      <div id="registerForm" class="form-grid hidden">
-        <input id="regName" name="reg_name" autocomplete="off" placeholder="পূর্ণ নাম" />
-        <input id="regPhone" name="reg_phone" autocomplete="off" placeholder="মোবাইল নম্বর (আবশ্যক, যেমন: 01712345678)" />
-        <input id="regEmail" name="reg_email" type="email" autocomplete="off" placeholder="ইমেইল (ঐচ্ছিক—না দিলে ফোন দিয়েই হবে)" />
-        <input id="regShopName" name="reg_shop" autocomplete="off" class="hidden" placeholder="দোকানের নাম (Shop Owner এর জন্য)" />
-        <input id="regArea" name="reg_area" autocomplete="off" class="hidden" placeholder="এলাকা (যেমন: Sylhet)" />
-        <input id="regPassword" name="reg_pass" type="password" autocomplete="new-password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" />
-        <button id="regSubmitBtn" onclick="registerUser()">Customer রেজিস্টার করুন</button>
-      </div>
-
-      <div id="authStatus" class="msg">লগইন করা নেই।</div>
     </section>
 
     <section id="pendingApprovalNotice" class="card hidden">
@@ -124,7 +134,7 @@
     </section>
 
     <section id="controlPanel" class="card hidden">
-      <h3 style="margin-top:0;">কন্ট্রোল প্যানেল</h3>
+      <h3 id="controlPanelHeading" style="margin-top:0;">কন্ট্রোল প্যানেল</h3>
 
       <div id="approvalSection" class="hidden" style="margin-bottom:18px;">
         <h4 id="approvalTitle">অ্যাকাউন্ট অনুমোদন (Approval)</h4>
@@ -180,9 +190,9 @@
     </section>
 
     <section id="guestCartNotice" class="card">
-      <h3 style="margin-top:0;">অর্ডার করতে লগইন করুন</h3>
+      <h3 style="margin-top:0;">অর্ডার করতে Customer লগইন করুন</h3>
       <p class="msg">Customer হিসেবে লগইন করার পর আপনার কার্ট ও ডেলিভারি ফর্ম দেখতে পাবেন।</p>
-      <button onclick="scrollToAuth()">লগইন করুন</button>
+      <button onclick="openAuthDrawer('customer')">Customer লগইন করুন</button>
     </section>
 
     <section id="cartSection" class="card hidden">
@@ -223,7 +233,8 @@
       selectedStore: "ALL",
       activeView: "products",
       authMode: "login",
-      activeRoleTab: "customer"
+      activeRoleTab: "customer",
+      authDrawerOpen: true
     };
 
     const ROLE_LABELS = {
@@ -261,7 +272,26 @@
       return `${role}_${phone}@phone.bdbazaar.local`;
     }
 
-    function scrollToAuth() { document.getElementById("authSection").scrollIntoView({ behavior: "smooth" }); }
+    function openAuthDrawer(role = null) {
+      if (role) switchAuthMode("login", role);
+      state.authDrawerOpen = true;
+      updateAuthUI();
+      document.getElementById("authSection").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function closeAuthDrawer() {
+      state.authDrawerOpen = false;
+      updateAuthUI();
+    }
+
+    function toggleAuthDrawer() {
+      state.authDrawerOpen = !state.authDrawerOpen;
+      updateAuthUI();
+      if (state.authDrawerOpen) {
+        document.getElementById("authSection").scrollIntoView({ behavior: "smooth" });
+      }
+    }
+
     function scrollToCart() {
       if (currentRole() !== "customer") return;
       document.getElementById("cartSection").scrollIntoView({ behavior: "smooth" });
@@ -271,12 +301,7 @@
       const role = currentRole();
       const canControl = (role === "admin" || role === "shop") && isRoleApproved();
       state.activeView = (view === "control" && canControl) ? "control" : "products";
-
-      const btnProd = document.getElementById("btnViewProducts");
-      const btnCtrl = document.getElementById("btnViewControl");
-      if (btnProd) btnProd.className = state.activeView === "products" ? "" : "secondary";
-      if (btnCtrl) btnCtrl.className = state.activeView === "control" ? "" : "secondary";
-
+      state.authDrawerOpen = false;
       updateAuthUI();
     }
 
@@ -354,8 +379,8 @@
           await syncSession(data.session, role);
           if (role === "customer") {
             alert("Customer রেজিস্ট্রেশন ও লগইন সফল হয়েছে!");
+            state.authDrawerOpen = false;
             switchWorkspaceView("products");
-            document.getElementById("catalogSection").scrollIntoView({ behavior: "smooth" });
           } else {
             alert(`${ROLE_LABELS[role]} রেজিস্ট্রেশন হয়েছে। অনুমোদন না পাওয়া পর্যন্ত কন্ট্রোল প্যানেল লক থাকবে।`);
           }
@@ -394,8 +419,10 @@
           return;
         }
 
+        state.authDrawerOpen = false;
+        state.activeView = "products";
+        updateAuthUI();
         alert(`${ROLE_LABELS[actualRole]} লগইন সফল হয়েছে!`);
-        switchWorkspaceView("products");
       } catch (err) {
         alert("লগইন এরর: " + (err.message || err));
       }
@@ -411,6 +438,7 @@
         state.cart = [];
         state.selectedStore = "ALL";
         state.activeView = "products";
+        state.authDrawerOpen = true;
         document.getElementById("custName").value = "";
         document.getElementById("custPhone").value = "";
         document.getElementById("custAddress").value = "";
@@ -432,6 +460,7 @@
         state.profile = null;
         state.products = [];
         state.approvalUsers = [];
+        state.authDrawerOpen = true;
         renderProducts();
         updateAuthUI();
         return;
@@ -486,6 +515,7 @@
         }
       }
 
+      state.authDrawerOpen = false;
       updateAuthUI();
       await loadShopsAndProducts();
 
@@ -501,10 +531,17 @@
     function updateAuthUI() {
       const badge = document.getElementById("roleBadge");
       const status = document.getElementById("authStatus");
+      const authSection = document.getElementById("authSection");
+      const authTabsWrap = document.getElementById("authTabsWrap");
+      const loggedInAccountBox = document.getElementById("loggedInAccountBox");
+      const closeAuthBtn = document.getElementById("closeAuthBtn");
+      const headerAuthBtn = document.getElementById("headerAuthBtn");
       const workspaceNav = document.getElementById("workspaceNav");
+      const workspaceRoleNote = document.getElementById("workspaceRoleNote");
       const btnViewProducts = document.getElementById("btnViewProducts");
       const btnViewControl = document.getElementById("btnViewControl");
       const panel = document.getElementById("controlPanel");
+      const controlPanelHeading = document.getElementById("controlPanelHeading");
       const pendingNotice = document.getElementById("pendingApprovalNotice");
       const approvalSec = document.getElementById("approvalSection");
       const adminShopSec = document.getElementById("adminShopSection");
@@ -514,11 +551,9 @@
       const guestCartNotice = document.getElementById("guestCartNotice");
       const headerCartBtn = document.getElementById("headerCartBtn");
       const headerLogoutBtn = document.getElementById("headerLogoutBtn");
-      const loginLogoutBtn = document.getElementById("loginLogoutBtn");
 
       if (!state.user) {
         badge.textContent = "Guest";
-        status.textContent = "লগইন করা নেই।";
         workspaceNav.classList.add("hidden");
         panel.classList.add("hidden");
         pendingNotice.classList.add("hidden");
@@ -530,7 +565,13 @@
         guestCartNotice.classList.remove("hidden");
         headerCartBtn.classList.add("hidden");
         headerLogoutBtn.classList.add("hidden");
-        loginLogoutBtn.classList.add("hidden");
+        headerAuthBtn.classList.remove("hidden");
+
+        authSection.classList.remove("hidden");
+        authTabsWrap.classList.remove("hidden");
+        loggedInAccountBox.classList.add("hidden");
+        closeAuthBtn.classList.add("hidden");
+        document.getElementById("authHeading").textContent = "আলাদা লগইন ও রেজিস্ট্রেশন (Admin / Shop Owner / Customer)";
         return;
       }
 
@@ -542,16 +583,23 @@
       const displayName = state.profile?.full_name || state.profile?.phone || state.user.email;
 
       badge.textContent = `${label.toUpperCase()}: ${displayName}`;
-      status.textContent = `লগইনকৃত: ${displayName} (${state.profile?.phone || state.user.email}) | Role: ${label}${!isCustomer ? ` | Approved: ${isRoleApproved() ? "Yes" : "Pending"}` : ""}`;
+      status.textContent = `লগইনকৃত: ${displayName} (${state.profile?.phone || state.user.email}) | Role: ${label}`;
 
       headerLogoutBtn.classList.remove("hidden");
-      loginLogoutBtn.classList.remove("hidden");
       guestNotice.classList.add("hidden");
       guestCartNotice.classList.add("hidden");
 
       // Cart: শুধু Customer-এর জন্য
       headerCartBtn.classList.toggle("hidden", !isCustomer);
       cartSection.classList.toggle("hidden", !isCustomer);
+
+      // Auth Section: লগইনের পর ডিফল্টভাবে বন্ধ; অ্যাকাউন্ট বাটনে চাপলে শুধু নিজের অ্যাকাউন্ট তথ্য + লগআউট দেখাবে (অন্য রোলের ট্যাব নয়)
+      headerAuthBtn.classList.toggle("hidden", !isCustomer);
+      authSection.classList.toggle("hidden", !state.authDrawerOpen);
+      authTabsWrap.classList.add("hidden");
+      loggedInAccountBox.classList.remove("hidden");
+      closeAuthBtn.classList.remove("hidden");
+      document.getElementById("authHeading").textContent = `${label} অ্যাকাউন্ট`;
 
       if (!isCustomer && !isRoleApproved()) {
         workspaceNav.classList.add("hidden");
@@ -568,11 +616,17 @@
         btnViewControl.classList.remove("hidden");
         btnViewProducts.className = state.activeView === "products" ? "" : "secondary";
         btnViewControl.className = state.activeView === "control" ? "" : "secondary";
+        workspaceRoleNote.textContent = role === "shop"
+          ? `Shop Owner View: ${state.profile?.shop_name || "আমার দোকান"}`
+          : `${label} View`;
 
         const showControl = state.activeView === "control";
         panel.classList.toggle("hidden", !showControl);
         catalogSection.classList.toggle("hidden", showControl);
 
+        controlPanelHeading.textContent = role === "shop"
+          ? `Shop Owner কন্ট্রোল প্যানেল (${state.profile?.shop_name || "আমার দোকান"})`
+          : `${label} কন্ট্রোল প্যানেল`;
         adminShopSec.classList.toggle("hidden", role !== "admin");
         approvalSec.classList.toggle("hidden", role !== "admin");
         document.getElementById("approvalTitle").textContent = superAdmin
