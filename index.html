@@ -27,7 +27,8 @@
     .prod { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
     .prod img { width: 100%; height: 150px; object-fit: cover; background: #f1f5f9; }
     .prod-body { padding: 12px; display: grid; gap: 6px; flex: 1; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .tab-label { font-size: 12px; font-weight: 700; color: var(--muted); margin: 8px 0 6px; text-transform: uppercase; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
     .msg { font-size: 13px; color: var(--muted); margin-top: 8px; white-space: pre-wrap; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -52,36 +53,48 @@
   </header>
 
   <main>
-    <section class="card">
+    <section id="catalogSection" class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <h3 id="catalogTitle" style="margin:0;">সব প্রোডাক্ট</h3>
+        <button class="secondary" onclick="showAllProducts()">সব প্রোডাক্ট দেখুন</button>
+      </div>
       <div id="storePills" class="store-pills"></div>
       <div id="productsGrid" class="grid" style="margin-top:14px;"></div>
       <div id="emptyProducts" class="msg hidden">কোনো প্রোডাক্ট নেই।</div>
     </section>
 
     <section id="authSection" class="card">
-      <h3 style="margin-top:0;">অ্যাকাউন্ট ও রেজিস্ট্রেশন (Admin / Shop / Customer)</h3>
+      <h3 style="margin-top:0;">আলাদা লগইন ও রেজিস্ট্রেশন (Admin / Shop Owner / Customer)</h3>
+
+      <div class="tab-label">লগইন অপশন</div>
       <div class="tabs">
-        <button id="tab-login" onclick="switchAuthTab('login')">লগইন</button>
-        <button id="tab-customer" class="secondary" onclick="switchAuthTab('customer')">Customer রেজিস্টার</button>
-        <button id="tab-shop" class="secondary" onclick="switchAuthTab('shop')">Shop রেজিস্টার</button>
-        <button id="tab-admin" class="secondary" onclick="switchAuthTab('admin')">Admin রেজিস্টার</button>
+        <button id="tab-login-customer" onclick="switchAuthMode('login', 'customer')">Customer Login</button>
+        <button id="tab-login-shop" class="secondary" onclick="switchAuthMode('login', 'shop')">Shop Owner Login</button>
+        <button id="tab-login-admin" class="secondary" onclick="switchAuthMode('login', 'admin')">Admin Login</button>
+      </div>
+
+      <div class="tab-label">রেজিস্ট্রেশন অপশন (ফোন নম্বর দিয়ে)</div>
+      <div class="tabs">
+        <button id="tab-reg-customer" class="secondary" onclick="switchAuthMode('register', 'customer')">Customer Register</button>
+        <button id="tab-reg-shop" class="secondary" onclick="switchAuthMode('register', 'shop')">Shop Owner Register</button>
+        <button id="tab-reg-admin" class="secondary" onclick="switchAuthMode('register', 'admin')">Admin Register</button>
       </div>
 
       <div id="loginForm" class="form-grid">
-        <input id="loginEmail" type="email" placeholder="ইমেইল" />
+        <input id="loginIdentifier" placeholder="মোবাইল নম্বর (017...) অথবা ইমেইল" />
         <input id="loginPassword" type="password" placeholder="পাসওয়ার্ড" />
-        <button onclick="loginUser()">লগইন করুন</button>
+        <button id="loginSubmitBtn" onclick="loginUser()">Customer লগইন করুন</button>
         <button class="secondary" onclick="logoutUser()">লগআউট</button>
       </div>
 
       <div id="registerForm" class="form-grid hidden">
         <input id="regName" placeholder="পূর্ণ নাম" />
-        <input id="regPhone" placeholder="মোবাইল নম্বর" />
-        <input id="regShopName" class="hidden" placeholder="দোকানের নাম (Shop এর জন্য)" />
+        <input id="regPhone" placeholder="মোবাইল নম্বর (আবশ্যক, যেমন: 01712345678)" />
+        <input id="regEmail" type="email" placeholder="ইমেইল (ঐচ্ছিক—না দিলে ফোন দিয়েই হবে)" />
+        <input id="regShopName" class="hidden" placeholder="দোকানের নাম (Shop Owner এর জন্য)" />
         <input id="regArea" class="hidden" placeholder="এলাকা (যেমন: Sylhet)" />
-        <input id="regEmail" type="email" placeholder="ইমেইল" />
         <input id="regPassword" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" />
-        <button id="regSubmitBtn" onclick="registerUser()">রেজিস্টার করুন</button>
+        <button id="regSubmitBtn" onclick="registerUser()">Customer রেজিস্টার করুন</button>
       </div>
 
       <div id="authStatus" class="msg">লগইন করা নেই।</div>
@@ -100,7 +113,7 @@
           <select id="prodStore"></select>
           <input id="prodTitle" placeholder="প্রোডাক্টের নাম" />
           <input id="prodPrice" type="number" placeholder="দাম (BDT)" />
-          <input id="prodImg" placeholder="ছবির URL (ঐচ্ছিক)" />
+          <input id="prodImgFile" type="file" accept="image/*" />
           <button onclick="addProduct()">প্রোডাক্ট যোগ করুন</button>
         </div>
       </div>
@@ -141,6 +154,7 @@
     const SUPABASE_URL = "https://cfdycftijfilwhhcdjyr.supabase.co";
     const SUPABASE_KEY = "sb_publishable_JdzN99ZDR36z4vb_-NdWtg_XsDAKmPS";
     const ADMIN_WHATSAPP = "01782410548";
+    const STORAGE_BUCKET = "product-images";
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -151,60 +165,108 @@
       products: [],
       cart: [],
       selectedStore: "ALL",
-      regRole: "customer"
+      authMode: "login",
+      activeRoleTab: "customer"
     };
+
+    const ROLE_LABELS = {
+      customer: "Customer",
+      shop: "Shop Owner",
+      admin: "Admin"
+    };
+
+    function normalizePhone(raw) {
+      let p = (raw || "").replace(/[^0-9]/g, "");
+      if (p.startsWith("880")) p = "0" + p.slice(3);
+      return p;
+    }
+
+    function identifierToAuthEmail(identifier, role) {
+      const val = (identifier || "").trim().toLowerCase();
+      if (val.includes("@")) return val;
+      const phone = normalizePhone(val);
+      return `${role}_${phone}@phone.bdbazaar.local`;
+    }
 
     function scrollToAuth() { document.getElementById("authSection").scrollIntoView({ behavior: "smooth" }); }
     function scrollToCart() { document.getElementById("cartSection").scrollIntoView({ behavior: "smooth" }); }
+    function showAllProducts() {
+      state.selectedStore = "ALL";
+      document.getElementById("searchInput").value = "";
+      renderStoreFilters();
+      renderProducts();
+    }
 
-    function switchAuthTab(tab) {
-      ["login", "customer", "shop", "admin"].forEach(t => {
-        const el = document.getElementById("tab-" + t);
-        if (el) el.className = t === tab ? "" : "secondary";
+    function switchAuthMode(mode, role) {
+      state.authMode = mode;
+      state.activeRoleTab = role;
+
+      const allTabs = [
+        ["login", "customer", "tab-login-customer"],
+        ["login", "shop", "tab-login-shop"],
+        ["login", "admin", "tab-login-admin"],
+        ["register", "customer", "tab-reg-customer"],
+        ["register", "shop", "tab-reg-shop"],
+        ["register", "admin", "tab-reg-admin"]
+      ];
+      allTabs.forEach(([m, r, id]) => {
+        const el = document.getElementById(id);
+        if (el) el.className = (m === mode && r === role) ? "" : "secondary";
       });
-      const isLogin = tab === "login";
+
+      const isLogin = mode === "login";
       document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
       document.getElementById("registerForm").classList.toggle("hidden", isLogin);
-      if (!isLogin) {
-        state.regRole = tab;
-        const isShop = tab === "shop";
-        document.getElementById("regShopName").classList.toggle("hidden", !isShop);
-        document.getElementById("regArea").classList.toggle("hidden", !isShop);
-        document.getElementById("regSubmitBtn").textContent = tab.toUpperCase() + " রেজিস্টার করুন";
+
+      const label = ROLE_LABELS[role] || role;
+      if (isLogin) {
+        document.getElementById("loginSubmitBtn").textContent = `${label} লগইন করুন`;
+      } else {
+        document.getElementById("regShopName").classList.toggle("hidden", role !== "shop");
+        document.getElementById("regArea").classList.toggle("hidden", role !== "shop");
+        document.getElementById("regSubmitBtn").textContent = `${label} রেজিস্টার করুন`;
       }
     }
 
     async function registerUser() {
       try {
+        const role = state.activeRoleTab;
         const full_name = document.getElementById("regName").value.trim();
-        const phone = document.getElementById("regPhone").value.trim();
+        const phone = normalizePhone(document.getElementById("regPhone").value);
+        const emailInput = document.getElementById("regEmail").value.trim().toLowerCase();
         const shop_name = document.getElementById("regShopName").value.trim();
         const area = document.getElementById("regArea").value.trim() || "Sylhet";
-        const email = document.getElementById("regEmail").value.trim();
         const password = document.getElementById("regPassword").value;
 
-        if (!full_name || !phone || !email || password.length < 6) {
-          return alert("নাম, ফোন, সঠিক ইমেইল ও কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।");
+        if (!full_name || phone.length < 10 || password.length < 6) {
+          return alert("পূর্ণ নাম, সঠিক মোবাইল নম্বর (কমপক্ষে ১০ ডিজিট) এবং কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।");
         }
-        if (state.regRole === "shop" && !shop_name) {
-          return alert("Shop রেজিস্টারের জন্য দোকানের নাম দিন।");
+        if (role === "shop" && !shop_name) {
+          return alert("Shop Owner রেজিস্টারের জন্য দোকানের নাম দিন।");
         }
 
+        const authEmail = emailInput || `${role}_${phone}@phone.bdbazaar.local`;
+
         const { data, error } = await sb.auth.signUp({
-          email,
+          email: authEmail,
           password,
           options: {
-            data: { role: state.regRole, full_name, phone, shop_name, area }
+            data: { role, full_name, phone, shop_name, area }
           }
         });
         if (error) throw error;
 
         if (data.session) {
-          await syncSession(data.session);
-          alert("রেজিস্ট্রেশন ও লগইন সফল হয়েছে!");
+          await syncSession(data.session, role);
+          alert(`${ROLE_LABELS[role]} রেজিস্ট্রেশন ও লগইন সফল হয়েছে!`);
+          if (role === "customer") {
+            showAllProducts();
+            document.getElementById("catalogSection").scrollIntoView({ behavior: "smooth" });
+          }
         } else {
-          alert("রেজিস্ট্রেশন সম্পন্ন হয়েছে। এখন লগইন ট্যাব থেকে লগইন করুন।");
-          switchAuthTab("login");
+          alert("রেজিস্ট্রেশন সম্পন্ন হয়েছে। এখন সংশ্লিষ্ট লগইন ট্যাব থেকে লগইন করুন।");
+          switchAuthMode("login", role);
+          document.getElementById("loginIdentifier").value = emailInput || phone;
         }
       } catch (err) {
         alert("রেজিস্ট্রেশন এরর: " + (err.message || err));
@@ -213,15 +275,29 @@
 
     async function loginUser() {
       try {
-        const email = document.getElementById("loginEmail").value.trim();
+        const expectedRole = state.activeRoleTab;
+        const identifier = document.getElementById("loginIdentifier").value.trim();
         const password = document.getElementById("loginPassword").value;
-        if (!email || !password) return alert("ইমেইল ও পাসওয়ার্ড দিন।");
+        if (!identifier || !password) return alert("মোবাইল নম্বর বা ইমেইল এবং পাসওয়ার্ড দিন।");
 
-        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        const authEmail = identifierToAuthEmail(identifier, expectedRole);
+        const { data, error } = await sb.auth.signInWithPassword({ email: authEmail, password });
         if (error) throw error;
 
-        await syncSession(data.session);
-        alert("লগইন সফল হয়েছে!");
+        await syncSession(data.session, expectedRole);
+
+        const actualRole = (state.profile?.role || "customer").toLowerCase();
+        if (actualRole !== expectedRole) {
+          alert(`এই অ্যাকাউন্টটি ${ROLE_LABELS[actualRole] || actualRole} হিসেবে রেজিস্টার করা। অনুগ্রহ করে ${ROLE_LABELS[actualRole] || actualRole} Login ট্যাব ব্যবহার করুন।`);
+          switchAuthMode("login", actualRole);
+          return;
+        }
+
+        alert(`${ROLE_LABELS[actualRole]} লগইন সফল হয়েছে!`);
+        if (actualRole === "customer") {
+          showAllProducts();
+          document.getElementById("catalogSection").scrollIntoView({ behavior: "smooth" });
+        }
       } catch (err) {
         alert("লগইন এরর: " + (err.message || err));
       }
@@ -238,25 +314,53 @@
       }
     }
 
-    async function syncSession(session) {
+    async function syncSession(session, fallbackRole = null) {
+      const prevProfile = state.profile;
       state.user = session?.user || null;
-      state.profile = null;
-      if (state.user) {
+
+      if (!state.user) {
+        state.profile = null;
+        updateAuthUI();
+        return;
+      }
+
+      try {
         const { data, error } = await sb
           .from("profiles")
           .select("*")
           .eq("id", state.user.id)
           .maybeSingle();
+
         if (!error && data) {
           state.profile = data;
+        } else if (prevProfile && prevProfile.id === state.user.id) {
+          state.profile = prevProfile;
         } else {
           state.profile = {
-            role: state.user.user_metadata?.role || "customer",
-            full_name: state.user.user_metadata?.full_name || state.user.email,
+            id: state.user.id,
+            role: state.user.user_metadata?.role || fallbackRole || "customer",
+            full_name: state.user.user_metadata?.full_name || state.user.user_metadata?.phone || state.user.email,
+            phone: state.user.user_metadata?.phone || "",
             shop_name: state.user.user_metadata?.shop_name || ""
           };
         }
+      } catch (_) {
+        state.profile = prevProfile || {
+          id: state.user.id,
+          role: state.user.user_metadata?.role || fallbackRole || "customer",
+          full_name: state.user.user_metadata?.full_name || state.user.email,
+          phone: state.user.user_metadata?.phone || "",
+          shop_name: state.user.user_metadata?.shop_name || ""
+        };
       }
+
+      if (state.profile?.full_name && !document.getElementById("custName").value) {
+        document.getElementById("custName").value = state.profile.full_name;
+      }
+      if (state.profile?.phone && !document.getElementById("custPhone").value) {
+        document.getElementById("custPhone").value = state.profile.phone;
+      }
+
       updateAuthUI();
       await loadShopsAndProducts();
       if (state.profile?.role === "admin" || state.profile?.role === "shop") {
@@ -278,8 +382,10 @@
       }
 
       const role = (state.profile?.role || "customer").toLowerCase();
-      badge.textContent = role.toUpperCase() + ": " + (state.profile?.full_name || state.user.email);
-      status.textContent = `লগইনকৃত: ${state.user.email} (Role: ${role})`;
+      const label = ROLE_LABELS[role] || role;
+      const displayName = state.profile?.full_name || state.profile?.phone || state.user.email;
+      badge.textContent = `${label.toUpperCase()}: ${displayName}`;
+      status.textContent = `লগইনকৃত: ${displayName} (${state.profile?.phone || state.user.email}) | Role: ${label}`;
 
       if (role === "admin" || role === "shop") {
         panel.classList.remove("hidden");
@@ -349,7 +455,10 @@
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const grid = document.getElementById("productsGrid");
       const empty = document.getElementById("emptyProducts");
+      const title = document.getElementById("catalogTitle");
       const openMap = Object.fromEntries(state.shops.map(s => [s.name, s.is_open]));
+
+      title.textContent = state.selectedStore === "ALL" ? "সব প্রোডাক্ট" : `${state.selectedStore} — প্রোডাক্ট`;
 
       const filtered = state.products.filter(p => {
         const matchStore = state.selectedStore === "ALL" || p.store_name === state.selectedStore;
@@ -400,16 +509,38 @@
         const store_name = document.getElementById("prodStore").value;
         const title = document.getElementById("prodTitle").value.trim();
         const price = Number(document.getElementById("prodPrice").value);
-        const img = document.getElementById("prodImg").value.trim();
+        const fileInput = document.getElementById("prodImgFile");
+        const file = fileInput.files && fileInput.files[0];
+
         if (!store_name || !title || !price) return alert("স্টোর, নাম ও দাম দিন।");
 
-        const { error } = await sb.from("products").insert({ store_name, title, price, img, created_by: state.user.id });
+        let imgUrl = "";
+        if (file) {
+          if (file.size > 5 * 1024 * 1024) {
+            return alert("ছবির সাইজ ৫ MB-এর কম হতে হবে।");
+          }
+          const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+          const filePath = `${state.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+
+          const { error: uploadError } = await sb.storage
+            .from(STORAGE_BUCKET)
+            .upload(filePath, file, { cacheControl: "3600", upsert: false });
+          if (uploadError) throw uploadError;
+
+          const { data: pubData } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+          imgUrl = pubData.publicUrl;
+        }
+
+        const { error } = await sb.from("products").insert({
+          store_name, title, price, img: imgUrl, created_by: state.user.id
+        });
         if (error) throw error;
+
         document.getElementById("prodTitle").value = "";
         document.getElementById("prodPrice").value = "";
-        document.getElementById("prodImg").value = "";
+        fileInput.value = "";
         await loadShopsAndProducts();
-        alert("প্রোডাক্ট যোগ হয়েছে।");
+        alert("ছবিসহ প্রোডাক্ট যোগ হয়েছে।");
       } catch (err) {
         alert("প্রোডাক্ট এরর: " + (err.message || err));
       }
@@ -549,8 +680,10 @@
       else await loadOrders();
     }
 
-    sb.auth.onAuthStateChange((_event, session) => {
-      syncSession(session);
+    sb.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "TOKEN_REFRESHED") {
+        syncSession(session);
+      }
     });
 
     (async function init() {
