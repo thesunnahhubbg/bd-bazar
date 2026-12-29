@@ -4,535 +4,560 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BD Bazaar — Multi-Store Marketplace</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root { --brand:#f85606; --brand-dark:#d94800; --bg:#f5f5f5; --card:#fff; --text:#1f2937; --muted:#6b7280; --border:#e5e7eb; }
-    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
-    body { margin:0; background:var(--bg); color:var(--text); }
-    header { position:sticky; top:0; z-index:50; background:var(--brand); color:#fff; padding:12px 16px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
-    .brand { font-size:20px; font-weight:800; }
-    .controls { display:flex; flex-wrap:wrap; gap:8px; flex:1; max-width:920px; align-items:center; }
-    input,select,textarea,button { border-radius:8px; border:1px solid var(--border); padding:9px 12px; font-size:14px; }
-    header input,header select { background:#fff; color:var(--text); border:none; }
-    header input { flex:1; min-width:150px; }
-    .btn { background:var(--brand); color:#fff; border:none; cursor:pointer; font-weight:600; }
-    .btn:hover { background:var(--brand-dark); }
-    .btn-dark { background:#111827; color:#fff; border:none; cursor:pointer; font-weight:700; }
-    .btn-outline { background:#fff; color:var(--brand); border:1px solid var(--brand); cursor:pointer; font-weight:600; }
-    .btn-danger { background:#dc2626; color:#fff; border:none; cursor:pointer; padding:6px 10px; font-size:12px; border-radius:6px; }
-    .btn-sm { padding:6px 10px; font-size:12px; }
-    .pill { background:rgba(255,255,255,0.2); padding:6px 10px; border-radius:999px; font-size:12px; font-weight:600; }
-
-    .container { max-width:1220px; margin:18px auto; padding:0 14px; display:grid; grid-template-columns:1fr 370px; gap:18px; }
-    @media (max-width:960px){ .container{ grid-template-columns:1fr; } }
-
-    .stores-bar { display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; margin-bottom:12px; }
-    .chip { background:#fff; border:1px solid var(--border); padding:7px 14px; border-radius:999px; cursor:pointer; white-space:nowrap; font-size:13px; }
-    .chip.active { background:var(--brand); color:#fff; border-color:var(--brand); }
-    .chip.closed { opacity:0.65; }
-
-    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; }
-    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
-    .card img { width:100%; height:150px; object-fit:cover; background:#eee; }
-    .card-body { padding:12px; display:flex; flex-direction:column; gap:6px; flex:1; }
-    .store-tag { font-size:12px; color:var(--brand); font-weight:700; display:flex; justify-content:space-between; }
-    .badge-open { background:#dcfce7; color:#166534; padding:2px 7px; border-radius:999px; font-size:11px; }
-    .badge-closed { background:#fee2e2; color:#991b1b; padding:2px 7px; border-radius:999px; font-size:11px; }
-    .title { font-weight:700; font-size:15px; }
-    .price { font-size:16px; font-weight:800; }
-    .muted { color:var(--muted); font-size:12px; }
-
-    .panel { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:14px; }
-    .panel h3 { margin:0 0 10px; font-size:16px; }
-    .row { display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
-    .row > * { flex:1; min-width:130px; }
-    .tabs { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
-    .tab-btn { background:#f3f4f6; color:var(--text); border:1px solid var(--border); padding:7px 11px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:700; }
-    .tab-btn.active { background:var(--brand); color:#fff; border-color:var(--brand); }
-    .list-item { border:1px solid var(--border); border-radius:8px; padding:8px 10px; margin-top:6px; font-size:12px; display:flex; justify-content:space-between; gap:8px; align-items:center; flex-wrap:wrap; }
-    #map { height:200px; border-radius:10px; border:1px solid var(--border); margin:8px 0; }
-    .cart-item { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px dashed var(--border); font-size:13px; }
-    .store-note { background:#fff7ed; border:1px solid #fed7aa; color:#9a3412; border-radius:8px; padding:7px 9px; font-size:12px; margin-top:8px; }
-    .summary-line { display:flex; justify-content:space-between; margin:5px 0; font-size:14px; }
-    .total { font-weight:800; font-size:16px; border-top:1px solid var(--border); padding-top:8px; }
+    :root { --primary: #ea580c; --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header { background: var(--primary); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 20; }
+    .hdr-row { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .brand { font-size: 20px; font-weight: 800; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, button { padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 14px; }
+    button { cursor: pointer; background: var(--primary); color: #fff; border: none; font-weight: 600; }
+    button.secondary { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+    button.danger { background: #dc2626; color: #fff; }
+    .badge { background: rgba(255,255,255,0.2); padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    main { max-width: 1100px; margin: 18px auto; padding: 0 14px 60px; display: grid; gap: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .store-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill { background: #fff7ed; color: var(--primary); border: 1px solid #fdba74; padding: 6px 12px; border-radius: 999px; font-size: 13px; cursor: pointer; }
+    .pill.active { background: var(--primary); color: #fff; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+    .prod { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+    .prod img { width: 100%; height: 150px; object-fit: cover; background: #f1f5f9; }
+    .prod-body { padding: 12px; display: grid; gap: 6px; flex: 1; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+    .msg { font-size: 13px; color: var(--muted); margin-top: 8px; white-space: pre-wrap; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">BD Bazaar</div>
-    <div class="controls">
-      <input id="searchInput" type="text" placeholder="প্রোডাক্ট বা স্টোর খুঁজুন..." />
-      <select id="storeFilter"><option value="ALL">সব স্টোর</option></select>
-      <span class="pill" id="sessionBadge">Guest</span>
-      <button class="btn-outline btn-sm" onclick="document.getElementById('authPanel').scrollIntoView({behavior:'smooth'})">অ্যাকাউন্ট</button>
-      <button class="btn-dark btn-sm" onclick="document.getElementById('cartPanel').scrollIntoView({behavior:'smooth'})">Cart (<span id="cartCount">0</span>)</button>
+    <div class="hdr-row">
+      <div class="brand">BD Bazaar</div>
+      <div class="controls">
+        <input id="searchInput" placeholder="প্রোডাক্ট বা স্টোর খুঁজুন..." oninput="renderProducts()" />
+        <select id="storeFilter" onchange="onStoreFilterChange()">
+          <option value="ALL">সব স্টোর</option>
+        </select>
+        <span id="roleBadge" class="badge">Guest</span>
+        <button class="secondary" onclick="scrollToAuth()">অ্যাকাউন্ট</button>
+        <button class="secondary" onclick="scrollToCart()">Cart (<span id="cartCount">0</span>)</button>
+      </div>
     </div>
   </header>
 
-  <div class="container">
-    <main>
-      <div class="stores-bar" id="storeChips"></div>
-      <div class="grid" id="productGrid"><p class="muted">লোড হচ্ছে...</p></div>
+  <main>
+    <section class="card">
+      <div id="storePills" class="store-pills"></div>
+      <div id="productsGrid" class="grid" style="margin-top:14px;"></div>
+      <div id="emptyProducts" class="msg hidden">কোনো প্রোডাক্ট নেই।</div>
+    </section>
 
-      <!-- Auth Panel -->
-      <section class="panel" id="authPanel" style="margin-top:20px;">
-        <h3>অ্যাকাউন্ট ও রেজিস্ট্রেশন (Admin / Shop / Customer)</h3>
-        <div class="tabs">
-          <button class="tab-btn active" id="tab-login" onclick="switchTab('login')">লগইন</button>
-          <button class="tab-btn" id="tab-customer" onclick="switchTab('customer')">Customer রেজিস্টার</button>
-          <button class="tab-btn" id="tab-shop" onclick="switchTab('shop')">Shop রেজিস্টার</button>
-          <button class="tab-btn" id="tab-admin" onclick="switchTab('admin')">Admin রেজিস্টার</button>
-        </div>
+    <section id="authSection" class="card">
+      <h3 style="margin-top:0;">অ্যাকাউন্ট ও রেজিস্ট্রেশন (Admin / Shop / Customer)</h3>
+      <div class="tabs">
+        <button id="tab-login" onclick="switchAuthTab('login')">লগইন</button>
+        <button id="tab-customer" class="secondary" onclick="switchAuthTab('customer')">Customer রেজিস্টার</button>
+        <button id="tab-shop" class="secondary" onclick="switchAuthTab('shop')">Shop রেজিস্টার</button>
+        <button id="tab-admin" class="secondary" onclick="switchAuthTab('admin')">Admin রেজিস্টার</button>
+      </div>
 
-        <div id="form-login">
-          <div class="row">
-            <input id="loginEmail" type="email" placeholder="ইমেইল" />
-            <input id="loginPass" type="password" placeholder="পাসওয়ার্ড" />
-          </div>
-          <div class="row">
-            <button class="btn" onclick="handleLogin()">লগইন করুন</button>
-            <button class="btn-outline" onclick="handleLogout()">লগআউট</button>
-          </div>
-        </div>
+      <div id="loginForm" class="form-grid">
+        <input id="loginEmail" type="email" placeholder="ইমেইল" />
+        <input id="loginPassword" type="password" placeholder="পাসওয়ার্ড" />
+        <button onclick="loginUser()">লগইন করুন</button>
+        <button class="secondary" onclick="logoutUser()">লগআউট</button>
+      </div>
 
-        <div id="form-customer" style="display:none;">
-          <div class="row">
-            <input id="cName" placeholder="গ্রাহকের নাম" />
-            <input id="cPhone" placeholder="মোবাইল নম্বর" />
-          </div>
-          <div class="row">
-            <input id="cEmail" type="email" placeholder="ইমেইল" />
-            <input id="cPass" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" />
-          </div>
-          <input id="cAddr" style="width:100%;margin-bottom:8px;" placeholder="ঠিকানা" />
-          <button class="btn" onclick="handleRegister('customer')">Customer রেজিস্টার</button>
-        </div>
+      <div id="registerForm" class="form-grid hidden">
+        <input id="regName" placeholder="পূর্ণ নাম" />
+        <input id="regPhone" placeholder="মোবাইল নম্বর" />
+        <input id="regShopName" class="hidden" placeholder="দোকানের নাম (Shop এর জন্য)" />
+        <input id="regArea" class="hidden" placeholder="এলাকা (যেমন: Sylhet)" />
+        <input id="regEmail" type="email" placeholder="ইমেইল" />
+        <input id="regPassword" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" />
+        <button id="regSubmitBtn" onclick="registerUser()">রেজিস্টার করুন</button>
+      </div>
 
-        <div id="form-shop" style="display:none;">
-          <div class="row">
-            <input id="sShopName" placeholder="দোকানের নাম" />
-            <input id="sOwner" placeholder="মালিকের নাম" />
-          </div>
-          <div class="row">
-            <input id="sPhone" placeholder="ফোন / WhatsApp" />
-            <input id="sCat" placeholder="ক্যাটাগরি (Attar/Fashion/Gadget)" />
-          </div>
-          <div class="row">
-            <input id="sEmail" type="email" placeholder="ইমেইল" />
-            <input id="sPass" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" />
-          </div>
-          <input id="sArea" style="width:100%;margin-bottom:8px;" placeholder="এলাকা / ঠিকানা" />
-          <button class="btn" onclick="handleRegister('shop')">Shop রেজিস্টার</button>
-        </div>
+      <div id="authStatus" class="msg">লগইন করা নেই।</div>
+    </section>
 
-        <div id="form-admin" style="display:none;">
-          <div class="row">
-            <input id="aName" placeholder="Admin নাম" />
-            <input id="aPhone" placeholder="মোবাইল নম্বর" />
-          </div>
-          <div class="row">
-            <input id="aEmail" type="email" placeholder="Admin ইমেইল" />
-            <input id="aPass" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" />
-          </div>
-          <button class="btn" onclick="handleRegister('admin')">Admin রেজিস্টার</button>
-        </div>
-        <div id="authStatus" class="muted" style="margin-top:8px;"></div>
-      </section>
+    <section id="controlPanel" class="card hidden">
+      <h3 style="margin-top:0;">কন্ট্রোল প্যানেল</h3>
+      <div id="adminShopSection" class="hidden" style="margin-bottom:16px;">
+        <h4>দোকান Open / Close</h4>
+        <div id="shopsAdminList"></div>
+      </div>
 
-      <!-- Admin / Shop Control Panel -->
-      <section class="panel" id="controlPanel" style="display:none;">
-        <h3>কন্ট্রোল প্যানেল (Shop Open/Close ও Product Add/Delete)</h3>
+      <div style="margin-bottom:16px;">
+        <h4>নতুন প্রোডাক্ট যুক্ত করুন</h4>
+        <div class="form-grid">
+          <select id="prodStore"></select>
+          <input id="prodTitle" placeholder="প্রোডাক্টের নাম" />
+          <input id="prodPrice" type="number" placeholder="দাম (BDT)" />
+          <input id="prodImg" placeholder="ছবির URL (ঐচ্ছিক)" />
+          <button onclick="addProduct()">প্রোডাক্ট যোগ করুন</button>
+        </div>
+      </div>
 
-        <h4 style="margin:8px 0 6px;">১. নতুন প্রোডাক্ট যোগ করুন</h4>
-        <div class="row">
-          <select id="newProdStore"></select>
-          <input id="newProdTitle" placeholder="প্রোডাক্টের নাম" />
+      <div>
+        <h4>অর্ডার ম্যানেজমেন্ট</h4>
+        <div style="overflow:auto;">
+          <table>
+            <thead>
+              <tr><th>কোড</th><th>কাস্টমার</th><th>স্টোর</th><th>মোট</th><th>স্ট্যাটাস</th><th>অ্যাকশন</th></tr>
+            </thead>
+            <tbody id="ordersBody"></tbody>
+          </table>
         </div>
-        <div class="row">
-          <input id="newProdPrice" type="number" placeholder="দাম (৳)" />
-          <input id="newProdImg" placeholder="ছবির URL (ঐচ্ছিক)" />
-        </div>
-        <button class="btn" onclick="addProduct()">প্রোডাক্ট যোগ করুন</button>
+      </div>
+    </section>
 
-        <div id="adminShopsBox" style="margin-top:14px;"></div>
-        <div id="adminOrdersBox" style="margin-top:14px;"></div>
-      </section>
-    </main>
+    <section id="cartSection" class="card">
+      <h3 style="margin-top:0;">আপনার কার্ট</h3>
+      <div id="cartItems" class="msg">কার্ট খালি আছে।</div>
+      <div class="form-grid" style="margin-top:12px;">
+        <select id="deliveryZone" onchange="renderCart()">
+          <option value="inside">ডেলিভারি জোন: সিলেটের ভেতরে (৬০ টাকা/স্টোর)</option>
+          <option value="outside">ডেলিভারি জোন: বাইরে (১২০ টাকা/স্টোর)</option>
+        </select>
+        <input id="custName" placeholder="আপনার নাম" />
+        <input id="custPhone" placeholder="মোবাইল নম্বর" />
+        <input id="custAddress" placeholder="সম্পূর্ণ ঠিকানা" />
+        <input id="custMap" placeholder="Google Map লিংক (ঐচ্ছিক)" />
+        <button class="secondary" onclick="useGPS()">বর্তমান GPS লোকেশন নিন</button>
+        <button onclick="placeOrder()">অর্ডার কনফার্ম করুন</button>
+      </div>
+      <div id="cartSummary" class="msg"></div>
+    </section>
+  </main>
 
-    <aside>
-      <section class="panel" id="cartPanel">
-        <h3>আপনার কার্ট</h3>
-        <div id="cartItems" class="muted">কার্ট খালি আছে।</div>
-        <div id="storeChargeBreakdown"></div>
-        <div style="margin-top:10px;">
-          <label class="muted">ডেলিভারি জোন (প্রতিটি স্টোরের জন্য আলাদা চার্জ)</label>
-          <select id="zoneSelect" style="width:100%;margin:4px 0 8px;" onchange="renderCart()">
-            <option value="60">ইনসাইড সিটি / লোকাল (৳60 / স্টোর)</option>
-            <option value="100">সাব-আরবান / জেলা (৳100 / স্টোর)</option>
-            <option value="130">আউটসাইড সিটি / সারাদেশ (৳130 / স্টোর)</option>
-          </select>
-          <div class="row">
-            <input id="custName" placeholder="গ্রাহকের নাম" />
-            <input id="custPhone" placeholder="মোবাইল নম্বর" />
-          </div>
-          <textarea id="custAddress" rows="2" style="width:100%;margin-bottom:8px;" placeholder="বিস্তারিত ঠিকানা"></textarea>
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span class="muted">ম্যাপে লোকেশন পিন করুন</span>
-            <button type="button" class="btn-outline btn-sm" onclick="useGPS()">GPS নিন</button>
-          </div>
-          <div id="map"></div>
-          <div id="coordsText" class="muted">লোকেশন: 24.8949, 91.8687 (Sylhet)</div>
-        </div>
-        <div style="margin-top:10px;">
-          <div class="summary-line"><span>সাব-টোটাল</span><span id="subtotalText">৳0</span></div>
-          <div class="summary-line"><span>ডেলিভারি চার্জ (আলাদা স্টোর)</span><span id="deliveryText">৳0</span></div>
-          <div class="summary-line total"><span>সর্বমোট</span><span id="grandTotalText">৳0</span></div>
-        </div>
-        <div class="row" style="margin-top:10px;">
-          <button class="btn" onclick="placeOrder('COD')">অর্ডার কনফার্ম (COD)</button>
-          <button class="btn-outline" onclick="placeOrder('WA')">WhatsApp অর্ডার</button>
-        </div>
-      </section>
-    </aside>
-  </div>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     const SUPABASE_URL = "https://cfdycftijfilwhhcdjyr.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_JdzN99ZDR36z4vb_-NdWtg_XsDAKmPS";
-    const WHATSAPP_NUMBER = "8801782410548";
+    const SUPABASE_KEY = "sb_publishable_JdzN99ZDR36z4vb_-NdWtg_XsDAKmPS";
+    const ADMIN_WHATSAPP = "01782410548";
 
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    let shops = [];
-    let products = [];
-    let orders = [];
-    let selectedStore = "ALL";
-    let currentUser = null;
-    let currentProfile = null;
-    let cart = JSON.parse(localStorage.getItem("bd_bazar_cart") || "[]");
-    let loc = { lat: 24.8949, lng: 91.8687 };
+    let state = {
+      user: null,
+      profile: null,
+      shops: [],
+      products: [],
+      cart: [],
+      selectedStore: "ALL",
+      regRole: "customer"
+    };
 
-    function switchTab(tab) {
-      ["login","customer","shop","admin"].forEach(t => {
-        document.getElementById("tab-" + t).classList.toggle("active", t === tab);
-        document.getElementById("form-" + t).style.display = t === tab ? "block" : "none";
+    function scrollToAuth() { document.getElementById("authSection").scrollIntoView({ behavior: "smooth" }); }
+    function scrollToCart() { document.getElementById("cartSection").scrollIntoView({ behavior: "smooth" }); }
+
+    function switchAuthTab(tab) {
+      ["login", "customer", "shop", "admin"].forEach(t => {
+        const el = document.getElementById("tab-" + t);
+        if (el) el.className = t === tab ? "" : "secondary";
       });
-    }
-
-    async function loadData() {
-      const [sh, pr] = await Promise.all([
-        sb.from("shops").select("*").order("id", { ascending: true }),
-        sb.from("products").select("*").order("id", { ascending: false })
-      ]);
-      shops = sh.data || [];
-      products = pr.data || [];
-      renderStores();
-      renderProducts();
-      if (currentProfile && currentProfile.role === "admin") {
-        const od = await sb.from("orders").select("*").order("id", { ascending: false }).limit(20);
-        orders = od.data || [];
+      const isLogin = tab === "login";
+      document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
+      document.getElementById("registerForm").classList.toggle("hidden", isLogin);
+      if (!isLogin) {
+        state.regRole = tab;
+        const isShop = tab === "shop";
+        document.getElementById("regShopName").classList.toggle("hidden", !isShop);
+        document.getElementById("regArea").classList.toggle("hidden", !isShop);
+        document.getElementById("regSubmitBtn").textContent = tab.toUpperCase() + " রেজিস্টার করুন";
       }
-      renderControlPanel();
     }
 
-    async function loadSession() {
-      const { data } = await sb.auth.getUser();
-      currentUser = data?.user || null;
-      if (currentUser) {
-        const { data: prof } = await sb.from("profiles").select("*").eq("id", currentUser.id).single();
-        currentProfile = prof || null;
-        if (currentProfile) {
-          document.getElementById("custName").value = currentProfile.full_name || "";
-          document.getElementById("custPhone").value = currentProfile.phone || "";
-          if (currentProfile.address) document.getElementById("custAddress").value = currentProfile.address;
+    async function registerUser() {
+      try {
+        const full_name = document.getElementById("regName").value.trim();
+        const phone = document.getElementById("regPhone").value.trim();
+        const shop_name = document.getElementById("regShopName").value.trim();
+        const area = document.getElementById("regArea").value.trim() || "Sylhet";
+        const email = document.getElementById("regEmail").value.trim();
+        const password = document.getElementById("regPassword").value;
+
+        if (!full_name || !phone || !email || password.length < 6) {
+          return alert("নাম, ফোন, সঠিক ইমেইল ও কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।");
         }
-      } else {
-        currentProfile = null;
+        if (state.regRole === "shop" && !shop_name) {
+          return alert("Shop রেজিস্টারের জন্য দোকানের নাম দিন।");
+        }
+
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { role: state.regRole, full_name, phone, shop_name, area }
+          }
+        });
+        if (error) throw error;
+
+        if (data.session) {
+          await syncSession(data.session);
+          alert("রেজিস্ট্রেশন ও লগইন সফল হয়েছে!");
+        } else {
+          alert("রেজিস্ট্রেশন সম্পন্ন হয়েছে। এখন লগইন ট্যাব থেকে লগইন করুন।");
+          switchAuthTab("login");
+        }
+      } catch (err) {
+        alert("রেজিস্ট্রেশন এরর: " + (err.message || err));
       }
-      renderAuthUI();
-      await loadData();
     }
 
-    function renderAuthUI() {
-      const badge = document.getElementById("sessionBadge");
+    async function loginUser() {
+      try {
+        const email = document.getElementById("loginEmail").value.trim();
+        const password = document.getElementById("loginPassword").value;
+        if (!email || !password) return alert("ইমেইল ও পাসওয়ার্ড দিন।");
+
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+
+        await syncSession(data.session);
+        alert("লগইন সফল হয়েছে!");
+      } catch (err) {
+        alert("লগইন এরর: " + (err.message || err));
+      }
+    }
+
+    async function logoutUser() {
+      try {
+        await sb.auth.signOut();
+        state.user = null;
+        state.profile = null;
+        updateAuthUI();
+      } catch (err) {
+        alert("লগআউট এরর: " + (err.message || err));
+      }
+    }
+
+    async function syncSession(session) {
+      state.user = session?.user || null;
+      state.profile = null;
+      if (state.user) {
+        const { data, error } = await sb
+          .from("profiles")
+          .select("*")
+          .eq("id", state.user.id)
+          .maybeSingle();
+        if (!error && data) {
+          state.profile = data;
+        } else {
+          state.profile = {
+            role: state.user.user_metadata?.role || "customer",
+            full_name: state.user.user_metadata?.full_name || state.user.email,
+            shop_name: state.user.user_metadata?.shop_name || ""
+          };
+        }
+      }
+      updateAuthUI();
+      await loadShopsAndProducts();
+      if (state.profile?.role === "admin" || state.profile?.role === "shop") {
+        await loadOrders();
+      }
+    }
+
+    function updateAuthUI() {
+      const badge = document.getElementById("roleBadge");
       const status = document.getElementById("authStatus");
       const panel = document.getElementById("controlPanel");
+      const adminShopSec = document.getElementById("adminShopSection");
 
-      if (!currentUser || !currentProfile) {
+      if (!state.user) {
         badge.textContent = "Guest";
         status.textContent = "লগইন করা নেই।";
-        panel.style.display = "none";
+        panel.classList.add("hidden");
         return;
       }
-      badge.textContent = `${currentProfile.role.toUpperCase()}: ${currentProfile.shop_name || currentProfile.full_name}`;
-      status.textContent = `লগইন: ${currentProfile.full_name} (${currentProfile.role})`;
-      panel.style.display = (currentProfile.role === "admin" || currentProfile.role === "shop") ? "block" : "none";
-    }
 
-    async function handleRegister(role) {
-      let email, password, full_name, phone, address = "", shop_name = null, category = "General";
-      if (role === "customer") {
-        full_name = document.getElementById("cName").value.trim();
-        phone = document.getElementById("cPhone").value.trim();
-        email = document.getElementById("cEmail").value.trim();
-        password = document.getElementById("cPass").value.trim();
-        address = document.getElementById("cAddr").value.trim();
-      } else if (role === "shop") {
-        shop_name = document.getElementById("sShopName").value.trim();
-        full_name = document.getElementById("sOwner").value.trim();
-        phone = document.getElementById("sPhone").value.trim();
-        category = document.getElementById("sCat").value.trim() || "General";
-        email = document.getElementById("sEmail").value.trim();
-        password = document.getElementById("sPass").value.trim();
-        address = document.getElementById("sArea").value.trim();
-        if (!shop_name) return alert("দোকানের নাম দিন।");
+      const role = (state.profile?.role || "customer").toLowerCase();
+      badge.textContent = role.toUpperCase() + ": " + (state.profile?.full_name || state.user.email);
+      status.textContent = `লগইনকৃত: ${state.user.email} (Role: ${role})`;
+
+      if (role === "admin" || role === "shop") {
+        panel.classList.remove("hidden");
+        adminShopSec.classList.toggle("hidden", role !== "admin");
+        renderShopsAdmin();
+        populateProductStoreSelect();
       } else {
-        full_name = document.getElementById("aName").value.trim();
-        phone = document.getElementById("aPhone").value.trim();
-        email = document.getElementById("aEmail").value.trim();
-        password = document.getElementById("aPass").value.trim();
-      }
-      if (!email || !password || !full_name || !phone) return alert("সব প্রয়োজনীয় তথ্য দিন।");
-
-      const { data, error } = await sb.auth.signUp({ email, password });
-      if (error) return alert("রেজিস্ট্রেশন error: " + error.message);
-      const uid = data.user.id;
-
-      await sb.from("profiles").insert({ id: uid, role, full_name, phone, address, shop_name });
-      if (role === "shop") {
-        await sb.from("shops").insert({ name: shop_name, owner_name: full_name, phone, category, area: address, is_open: true, owner_id: uid });
-      }
-      alert(`${role.toUpperCase()} রেজিস্ট্রেশন সম্পন্ন হয়েছে!`);
-      await loadSession();
-    }
-
-    async function handleLogin() {
-      const email = document.getElementById("loginEmail").value.trim();
-      const password = document.getElementById("loginPass").value.trim();
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) return alert("লগইন error: " + error.message);
-      await loadSession();
-    }
-
-    async function handleLogout() {
-      await sb.auth.signOut();
-      await loadSession();
-    }
-
-    function isShopOpen(storeName) {
-      const s = shops.find(x => x.name === storeName);
-      return s ? s.is_open : true;
-    }
-
-    function renderStores() {
-      const select = document.getElementById("storeFilter");
-      select.innerHTML = `<option value="ALL">সব স্টোর</option>` + shops.map(s => `<option value="${s.name}">${s.name}${s.is_open ? "" : " (Closed)"}</option>`).join("");
-      select.value = selectedStore;
-
-      const chips = document.getElementById("storeChips");
-      chips.innerHTML = `<button class="chip ${selectedStore==='ALL'?'active':''}" onclick="setStore('ALL')">সব স্টোর</button>` +
-        shops.map(s => `<button class="chip ${selectedStore===s.name?'active':''} ${s.is_open?'':'closed'}" onclick="setStore('${s.name.replace(/'/g,"\\'")}')">${s.name} ${s.is_open?'':'(Closed)'}</button>`).join("");
-
-      const prodStoreSel = document.getElementById("newProdStore");
-      if (currentProfile?.role === "shop" && currentProfile.shop_name) {
-        prodStoreSel.innerHTML = `<option value="${currentProfile.shop_name}">${currentProfile.shop_name}</option>`;
-      } else {
-        prodStoreSel.innerHTML = shops.map(s => `<option value="${s.name}">${s.name}</option>`).join("");
+        panel.classList.add("hidden");
       }
     }
 
-    function setStore(store) {
-      selectedStore = store;
-      renderStores();
+    async function loadShopsAndProducts() {
+      try {
+        const [shopsRes, prodRes] = await Promise.all([
+          sb.from("shops").select("*").order("id"),
+          sb.from("products").select("*").order("id", { ascending: false })
+        ]);
+        if (shopsRes.error) throw shopsRes.error;
+        if (prodRes.error) throw prodRes.error;
+
+        state.shops = shopsRes.data || [];
+        state.products = prodRes.data || [];
+        renderStoreFilters();
+        renderProducts();
+        renderShopsAdmin();
+        populateProductStoreSelect();
+      } catch (err) {
+        document.getElementById("emptyProducts").classList.remove("hidden");
+        document.getElementById("emptyProducts").textContent = "ডাটা লোড সমস্যা: " + (err.message || err);
+      }
+    }
+
+    function renderStoreFilters() {
+      const sel = document.getElementById("storeFilter");
+      const pills = document.getElementById("storePills");
+      const prev = state.selectedStore;
+      sel.innerHTML = '<option value="ALL">সব স্টোর</option>';
+      pills.innerHTML = `<button class="pill ${prev === "ALL" ? "active" : ""}" onclick="selectStore('ALL')">সব স্টোর</button>`;
+
+      state.shops.forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s.name;
+        opt.textContent = s.name + (s.is_open ? "" : " (Closed)");
+        sel.appendChild(opt);
+
+        const btn = document.createElement("button");
+        btn.className = "pill " + (prev === s.name ? "active" : "");
+        btn.textContent = s.name + (s.is_open ? "" : " • Closed");
+        btn.onclick = () => selectStore(s.name);
+        pills.appendChild(btn);
+      });
+      sel.value = state.shops.some(s => s.name === prev) ? prev : "ALL";
+    }
+
+    function selectStore(name) {
+      state.selectedStore = name;
+      document.getElementById("storeFilter").value = name;
+      renderStoreFilters();
       renderProducts();
+    }
+
+    function onStoreFilterChange() {
+      selectStore(document.getElementById("storeFilter").value);
     }
 
     function renderProducts() {
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
-      const list = products.filter(p => {
-        const mS = selectedStore === "ALL" || p.store_name === selectedStore;
-        const mQ = !q || p.title.toLowerCase().includes(q) || p.store_name.toLowerCase().includes(q);
-        return mS && mQ;
+      const grid = document.getElementById("productsGrid");
+      const empty = document.getElementById("emptyProducts");
+      const openMap = Object.fromEntries(state.shops.map(s => [s.name, s.is_open]));
+
+      const filtered = state.products.filter(p => {
+        const matchStore = state.selectedStore === "ALL" || p.store_name === state.selectedStore;
+        const matchText = !q || p.title.toLowerCase().includes(q) || p.store_name.toLowerCase().includes(q);
+        return matchStore && matchText;
       });
 
-      document.getElementById("productGrid").innerHTML = list.map(p => {
-        const open = isShopOpen(p.store_name);
-        const allowDel = currentProfile?.role === "admin" || (currentProfile?.role === "shop" && currentProfile.shop_name === p.store_name);
-        return `
-          <div class="card">
-            <img src="${p.img || 'https://via.placeholder.com/300x180?text=Product'}" alt="${p.title}" />
-            <div class="card-body">
-              <div class="store-tag">
-                <span>${p.store_name}</span>
-                <span class="${open ? 'badge-open' : 'badge-closed'}">${open ? 'Open' : 'Closed'}</span>
-              </div>
-              <div class="title">${p.title}</div>
-              <div class="price">৳${p.price}</div>
-              <div style="display:flex;gap:6px;margin-top:auto;">
-                <button class="btn" style="flex:1;" ${open ? '' : 'disabled'} onclick="addToCart(${p.id})">${open ? 'কার্টে যোগ' : 'দোকান বন্ধ'}</button>
-                ${allowDel ? `<button class="btn-danger" onclick="deleteProduct(${p.id})">Delete</button>` : ''}
-              </div>
-            </div>
-          </div>`;
-      }).join("") || `<p class="muted">কোনো প্রোডাক্ট নেই।</p>`;
+      grid.innerHTML = "";
+      empty.classList.toggle("hidden", filtered.length > 0);
+
+      filtered.forEach(p => {
+        const isOpen = openMap[p.store_name] !== false;
+        const canDelete = state.profile?.role === "admin" || (state.profile?.role === "shop" && state.profile?.shop_name === p.store_name);
+        const card = document.createElement("div");
+        card.className = "prod";
+        card.innerHTML = `
+          <img src="${p.img || "https://via.placeholder.com/400x250?text=BD+Bazaar"}" alt="${p.title}" />
+          <div class="prod-body">
+            <div style="font-size:12px;color:#ea580c;font-weight:700;">${p.store_name} ${isOpen ? "" : "(Closed)"}</div>
+            <div style="font-weight:700;">${p.title}</div>
+            <div style="font-weight:800;">৳${p.price}</div>
+            <button ${!isOpen ? "disabled" : ""} onclick="addToCart(${p.id})">${isOpen ? "কার্টে যোগ করুন" : "দোকান বন্ধ"}</button>
+            ${canDelete ? `<button class="danger" onclick="deleteProduct(${p.id})">ডিলিট</button>` : ""}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function populateProductStoreSelect() {
+      const sel = document.getElementById("prodStore");
+      if (!sel) return;
+      sel.innerHTML = "";
+      const role = state.profile?.role;
+      const list = role === "shop" && state.profile?.shop_name
+        ? state.shops.filter(s => s.name === state.profile.shop_name)
+        : state.shops;
+      list.forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s.name;
+        opt.textContent = s.name;
+        sel.appendChild(opt);
+      });
     }
 
     async function addProduct() {
-      const store_name = document.getElementById("newProdStore").value;
-      const title = document.getElementById("newProdTitle").value.trim();
-      const price = Number(document.getElementById("newProdPrice").value);
-      const img = document.getElementById("newProdImg").value.trim();
-      if (!store_name || !title || !price) return alert("স্টোর, নাম ও দাম দিন।");
+      try {
+        const store_name = document.getElementById("prodStore").value;
+        const title = document.getElementById("prodTitle").value.trim();
+        const price = Number(document.getElementById("prodPrice").value);
+        const img = document.getElementById("prodImg").value.trim();
+        if (!store_name || !title || !price) return alert("স্টোর, নাম ও দাম দিন।");
 
-      const { error } = await sb.from("products").insert({ store_name, title, price, img, created_by: currentUser?.id });
-      if (error) return alert("Error: " + error.message);
-      document.getElementById("newProdTitle").value = "";
-      document.getElementById("newProdPrice").value = "";
-      document.getElementById("newProdImg").value = "";
-      await loadData();
+        const { error } = await sb.from("products").insert({ store_name, title, price, img, created_by: state.user.id });
+        if (error) throw error;
+        document.getElementById("prodTitle").value = "";
+        document.getElementById("prodPrice").value = "";
+        document.getElementById("prodImg").value = "";
+        await loadShopsAndProducts();
+        alert("প্রোডাক্ট যোগ হয়েছে।");
+      } catch (err) {
+        alert("প্রোডাক্ট এরর: " + (err.message || err));
+      }
     }
 
     async function deleteProduct(id) {
-      if (!confirm("প্রোডাক্টটি ডিলিট করবেন?")) return;
-      const { error } = await sb.from("products").delete().eq("id", id);
-      if (error) return alert("Error: " + error.message);
-      await loadData();
-    }
-
-    async function toggleShop(id, nextState) {
-      const { error } = await sb.from("shops").update({ is_open: nextState }).eq("id", id);
-      if (error) return alert("Error: " + error.message);
-      await loadData();
-    }
-
-    async function updateOrderStatus(id, status) {
-      const { error } = await sb.from("orders").update({ status }).eq("id", id);
-      if (error) return alert("Error: " + error.message);
-      await loadData();
-    }
-
-    function renderControlPanel() {
-      const shopBox = document.getElementById("adminShopsBox");
-      const orderBox = document.getElementById("adminOrdersBox");
-      if (currentProfile?.role !== "admin") {
-        shopBox.innerHTML = "";
-        orderBox.innerHTML = "";
-        return;
+      try {
+        const { error } = await sb.from("products").delete().eq("id", id);
+        if (error) throw error;
+        await loadShopsAndProducts();
+      } catch (err) {
+        alert("ডিলিট এরর: " + (err.message || err));
       }
+    }
 
-      shopBox.innerHTML = `<h4>২. Shop Open / Close কন্ট্রোল</h4>` + shops.map(s => `
-        <div class="list-item">
-          <div><strong>${s.name}</strong> <span class="${s.is_open?'badge-open':'badge-closed'}">${s.is_open?'Open':'Closed'}</span></div>
-          <button class="btn-outline btn-sm" onclick="toggleShop(${s.id}, ${!s.is_open})">${s.is_open ? 'Close করুন' : 'Open করুন'}</button>
-        </div>`).join("");
+    function renderShopsAdmin() {
+      const wrap = document.getElementById("shopsAdminList");
+      if (!wrap) return;
+      wrap.innerHTML = "";
+      state.shops.forEach(s => {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #e2e8f0;";
+        row.innerHTML = `
+          <span><strong>${s.name}</strong> — ${s.is_open ? "Open" : "Closed"}</span>
+          <button class="secondary" onclick="toggleShop(${s.id}, ${!s.is_open})">${s.is_open ? "Close করুন" : "Open করুন"}</button>
+        `;
+        wrap.appendChild(row);
+      });
+    }
 
-      orderBox.innerHTML = `<h4>৩. সাম্প্রতিক অর্ডার (${orders.length})</h4>` + orders.map(o => `
-        <div class="list-item">
-          <div>
-            <strong>${o.order_code}</strong> — ৳${o.total} (${o.status})<br/>
-            <span class="muted">${o.customer_name} • ${o.phone} • ${o.stores}</span>
-          </div>
-          <select onchange="updateOrderStatus(${o.id}, this.value)">
-            ${["Pending","Confirmed","Delivered","Cancelled"].map(st => `<option ${o.status===st?'selected':''}>${st}</option>`).join("")}
-          </select>
-        </div>`).join("");
+    async function toggleShop(id, is_open) {
+      try {
+        const { error } = await sb.from("shops").update({ is_open }).eq("id", id);
+        if (error) throw error;
+        await loadShopsAndProducts();
+      } catch (err) {
+        alert("শপ আপডেট এরর: " + (err.message || err));
+      }
     }
 
     function addToCart(id) {
-      const p = products.find(x => x.id === id);
-      if (!p || !isShopOpen(p.store_name)) return alert("এই দোকানটি এখন বন্ধ আছে।");
-      const ex = cart.find(i => i.id === id);
-      if (ex) ex.qty += 1; else cart.push({ ...p, qty: 1 });
-      localStorage.setItem("bd_bazar_cart", JSON.stringify(cart));
-      renderCart();
-    }
-
-    function changeQty(id, d) {
-      const it = cart.find(i => i.id === id);
-      if (!it) return;
-      it.qty += d;
-      if (it.qty <= 0) cart = cart.filter(i => i.id !== id);
-      localStorage.setItem("bd_bazar_cart", JSON.stringify(cart));
+      const prod = state.products.find(p => p.id === id);
+      if (!prod) return;
+      const found = state.cart.find(i => i.id === id);
+      if (found) found.qty += 1;
+      else state.cart.push({ id: prod.id, title: prod.title, price: Number(prod.price), store_name: prod.store_name, qty: 1 });
       renderCart();
     }
 
     function renderCart() {
-      const count = cart.reduce((s, i) => s + i.qty, 0);
-      document.getElementById("cartCount").textContent = count;
+      document.getElementById("cartCount").textContent = state.cart.reduce((a, b) => a + b.qty, 0);
       const box = document.getElementById("cartItems");
-      const note = document.getElementById("storeChargeBreakdown");
-      const zone = Number(document.getElementById("zoneSelect").value);
-      const uniqueStores = [...new Set(cart.map(i => i.store_name))];
-
-      if (!cart.length) {
-        box.innerHTML = `<div class="muted">কার্ট খালি আছে।</div>`;
-        note.innerHTML = "";
-      } else {
-        box.innerHTML = cart.map(i => `
-          <div class="cart-item">
-            <div><strong>${i.title}</strong><div class="muted">${i.store_name} • ৳${i.price}</div></div>
-            <div><button onclick="changeQty(${i.id},-1)">-</button> ${i.qty} <button onclick="changeQty(${i.id},1)">+</button></div>
-          </div>`).join("");
-        note.innerHTML = `<div class="store-note"><strong>আলাদা স্টোর ডেলিভারি (${uniqueStores.length}টি):</strong><br/>${uniqueStores.map(s=>`• ${s}: ৳${zone}`).join("<br/>")}</div>`;
+      const sumBox = document.getElementById("cartSummary");
+      if (!state.cart.length) {
+        box.textContent = "কার্ট খালি আছে।";
+        sumBox.textContent = "";
+        return;
       }
-      const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
-      const del = cart.length ? zone * uniqueStores.length : 0;
-      document.getElementById("subtotalText").textContent = `৳${sub}`;
-      document.getElementById("deliveryText").textContent = `৳${del}`;
-      document.getElementById("grandTotalText").textContent = `৳${sub + del}`;
+      box.innerHTML = state.cart.map(i => `<div>${i.title} (${i.store_name}) × ${i.qty} = ৳${i.price * i.qty}</div>`).join("");
+      const stores = [...new Set(state.cart.map(i => i.store_name))];
+      const rate = document.getElementById("deliveryZone").value === "outside" ? 120 : 60;
+      const subtotal = state.cart.reduce((a, b) => a + b.price * b.qty, 0);
+      const delivery = stores.length * rate;
+      sumBox.textContent = `সাবটোটাল: ৳${subtotal} | স্টোর: ${stores.length}টি | ডেলিভারি: ৳${delivery} | মোট: ৳${subtotal + delivery}`;
     }
 
-    async function placeOrder(mode) {
-      const name = document.getElementById("custName").value.trim();
-      const phone = document.getElementById("custPhone").value.trim();
-      const address = document.getElementById("custAddress").value.trim();
-      if (!cart.length) return alert("কার্টে প্রোডাক্ট যোগ করুন।");
-      if (!name || !phone || !address) return alert("নাম, ফোন ও ঠিকানা দিন।");
-
-      const stores = [...new Set(cart.map(i => i.store_name))];
-      const zone = Number(document.getElementById("zoneSelect").value);
-      const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
-      const delivery_charge = zone * stores.length;
-      const total = subtotal + delivery_charge;
-      const order_code = "ORD-" + Date.now().toString().slice(-6);
-      const map_link = `https://maps.google.com/?q=${loc.lat.toFixed(5)},${loc.lng.toFixed(5)}`;
-
-      await sb.from("orders").insert({
-        order_code, customer_name: name, phone, address, map_link,
-        stores: stores.join(", "), items: cart, subtotal, delivery_charge, total, mode, status: "Pending"
-      });
-
-      const msg = `নতুন অর্ডার (${order_code})\nনাম: ${name}\nফোন: ${phone}\nঠিকানা: ${address}\nম্যাপ: ${map_link}\nস্টোর: ${stores.join(", ")}\nসাব-টোটাল: ৳${subtotal}\nডেলিভারি: ৳${delivery_charge}\nমোট: ৳${total}`;
-      cart = [];
-      localStorage.setItem("bd_bazar_cart", "[]");
-      renderCart();
-      if (mode === "WA") window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
-      else alert(`অর্ডার কনফার্ম হয়েছে! ID: ${order_code}`);
-      await loadData();
-    }
-
-    const map = L.map("map").setView([loc.lat, loc.lng], 13);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution:"&copy; OpenStreetMap" }).addTo(map);
-    const marker = L.marker([loc.lat, loc.lng], { draggable:true }).addTo(map);
-    function updateCoords(lat, lng) {
-      loc = { lat, lng };
-      marker.setLatLng([lat, lng]);
-      document.getElementById("coordsText").textContent = `লোকেশন: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-    }
-    map.on("click", e => updateCoords(e.latlng.lat, e.latlng.lng));
-    marker.on("dragend", () => { const p = marker.getLatLng(); updateCoords(p.lat, p.lng); });
     function useGPS() {
       if (!navigator.geolocation) return alert("GPS সাপোর্ট নেই।");
-      navigator.geolocation.getCurrentPosition(p => { map.setView([p.coords.latitude, p.coords.longitude], 16); updateCoords(p.coords.latitude, p.coords.longitude); });
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          document.getElementById("custMap").value = `https://maps.google.com/?q=${pos.coords.latitude},${pos.coords.longitude}`;
+        },
+        err => alert("GPS এরর: " + err.message)
+      );
     }
 
-    document.getElementById("searchInput").addEventListener("input", renderProducts);
-    document.getElementById("storeFilter").addEventListener("change", e => setStore(e.target.value));
+    async function placeOrder() {
+      try {
+        if (!state.cart.length) return alert("কার্ট খালি।");
+        const customer_name = document.getElementById("custName").value.trim();
+        const phone = document.getElementById("custPhone").value.trim();
+        const address = document.getElementById("custAddress").value.trim();
+        const map_link = document.getElementById("custMap").value.trim();
+        if (!customer_name || !phone || !address) return alert("নাম, ফোন ও ঠিকানা দিন।");
 
-    renderCart();
-    loadSession();
+        const stores = [...new Set(state.cart.map(i => i.store_name))];
+        const rate = document.getElementById("deliveryZone").value === "outside" ? 120 : 60;
+        const subtotal = state.cart.reduce((a, b) => a + b.price * b.qty, 0);
+        const delivery_charge = stores.length * rate;
+        const total = subtotal + delivery_charge;
+        const order_code = "BDB-" + Date.now().toString().slice(-6);
+
+        const { error } = await sb.from("orders").insert({
+          order_code, customer_name, phone, address, map_link,
+          stores: stores.join(", "), items: state.cart, subtotal, delivery_charge, total,
+          mode: document.getElementById("deliveryZone").value, status: "Pending"
+        });
+        if (error) throw error;
+
+        state.cart = [];
+        renderCart();
+        alert(`অর্ডার সম্পন্ন! কোড: ${order_code}\nAdmin WhatsApp: ${ADMIN_WHATSAPP}`);
+      } catch (err) {
+        alert("অর্ডার এরর: " + (err.message || err));
+      }
+    }
+
+    async function loadOrders() {
+      const { data, error } = await sb.from("orders").select("*").order("id", { ascending: false });
+      if (error) return;
+      const body = document.getElementById("ordersBody");
+      body.innerHTML = "";
+      (data || []).forEach(o => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${o.order_code}</td>
+          <td>${o.customer_name} (${o.phone})</td>
+          <td>${o.stores}</td>
+          <td>৳${o.total}</td>
+          <td>${o.status}</td>
+          <td>
+            <select onchange="updateOrderStatus(${o.id}, this.value)">
+              <option ${o.status === "Pending" ? "selected" : ""}>Pending</option>
+              <option ${o.status === "Confirmed" ? "selected" : ""}>Confirmed</option>
+              <option ${o.status === "Delivered" ? "selected" : ""}>Delivered</option>
+              <option ${o.status === "Cancelled" ? "selected" : ""}>Cancelled</option>
+            </select>
+          </td>
+        `;
+        body.appendChild(tr);
+      });
+    }
+
+    async function updateOrderStatus(id, status) {
+      const { error } = await sb.from("orders").update({ status }).eq("id", id);
+      if (error) alert("স্ট্যাটাস আপডেট এরর: " + error.message);
+      else await loadOrders();
+    }
+
+    sb.auth.onAuthStateChange((_event, session) => {
+      syncSession(session);
+    });
+
+    (async function init() {
+      await loadShopsAndProducts();
+      const { data } = await sb.auth.getSession();
+      await syncSession(data.session);
+    })();
   </script>
 </body>
 </html>
