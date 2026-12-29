@@ -17,6 +17,7 @@
     button { cursor: pointer; background: var(--primary); color: #fff; border: none; font-weight: 600; }
     button.secondary { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
     button.danger { background: #dc2626; color: #fff; }
+    button.success { background: #16a34a; color: #fff; }
     .badge { background: rgba(255,255,255,0.2); padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
     main { max-width: 1100px; margin: 18px auto; padding: 0 14px 60px; display: grid; gap: 18px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
@@ -31,6 +32,7 @@
     .tab-label { font-size: 12px; font-weight: 700; color: var(--muted); margin: 8px 0 6px; text-transform: uppercase; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
     .msg { font-size: 13px; color: var(--muted); margin-top: 8px; white-space: pre-wrap; }
+    .notice-warn { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; padding: 12px; border-radius: 10px; margin-bottom: 14px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
     .hidden { display: none !important; }
@@ -41,7 +43,7 @@
     <div class="hdr-row">
       <div class="brand">BD Bazaar</div>
       <div class="controls">
-        <input id="searchInput" placeholder="প্রোডাক্ট বা স্টোর খুঁজুন..." oninput="renderProducts()" />
+        <input id="searchInput" name="search" autocomplete="off" placeholder="প্রোডাক্ট বা স্টোর খুঁজুন..." oninput="renderProducts()" />
         <select id="storeFilter" onchange="onStoreFilterChange()">
           <option value="ALL">সব স্টোর</option>
         </select>
@@ -88,27 +90,46 @@
       </div>
 
       <div id="loginForm" class="form-grid">
-        <input id="loginIdentifier" placeholder="মোবাইল নম্বর (017...) অথবা ইমেইল" />
-        <input id="loginPassword" type="password" placeholder="পাসওয়ার্ড" />
+        <input id="loginIdentifier" name="login_id" autocomplete="username" placeholder="মোবাইল নম্বর (017...) অথবা ইমেইল" />
+        <input id="loginPassword" name="login_pass" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড" />
         <button id="loginSubmitBtn" onclick="loginUser()">Customer লগইন করুন</button>
         <button id="loginLogoutBtn" class="secondary hidden" onclick="logoutUser()">লগআউট</button>
       </div>
 
       <div id="registerForm" class="form-grid hidden">
-        <input id="regName" placeholder="পূর্ণ নাম" />
-        <input id="regPhone" placeholder="মোবাইল নম্বর (আবশ্যক, যেমন: 01712345678)" />
-        <input id="regEmail" type="email" placeholder="ইমেইল (ঐচ্ছিক—না দিলে ফোন দিয়েই হবে)" />
-        <input id="regShopName" class="hidden" placeholder="দোকানের নাম (Shop Owner এর জন্য)" />
-        <input id="regArea" class="hidden" placeholder="এলাকা (যেমন: Sylhet)" />
-        <input id="regPassword" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" />
+        <input id="regName" name="reg_name" autocomplete="off" placeholder="পূর্ণ নাম" />
+        <input id="regPhone" name="reg_phone" autocomplete="off" placeholder="মোবাইল নম্বর (আবশ্যক, যেমন: 01712345678)" />
+        <input id="regEmail" name="reg_email" type="email" autocomplete="off" placeholder="ইমেইল (ঐচ্ছিক—না দিলে ফোন দিয়েই হবে)" />
+        <input id="regShopName" name="reg_shop" autocomplete="off" class="hidden" placeholder="দোকানের নাম (Shop Owner এর জন্য)" />
+        <input id="regArea" name="reg_area" autocomplete="off" class="hidden" placeholder="এলাকা (যেমন: Sylhet)" />
+        <input id="regPassword" name="reg_pass" type="password" autocomplete="new-password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" />
         <button id="regSubmitBtn" onclick="registerUser()">Customer রেজিস্টার করুন</button>
       </div>
 
       <div id="authStatus" class="msg">লগইন করা নেই।</div>
     </section>
 
+    <section id="pendingApprovalNotice" class="card hidden">
+      <div class="notice-warn" style="margin:0;">
+        <strong>Approval Pending:</strong> আপনার অ্যাকাউন্টটি এখনও Main Admin/Admin কর্তৃক অনুমোদিত হয়নি। অনুমোদন পাওয়ার পর কন্ট্রোল প্যানেল ও ম্যানেজমেন্ট অপশন চালু হবে।
+      </div>
+    </section>
+
     <section id="controlPanel" class="card hidden">
       <h3 style="margin-top:0;">কন্ট্রোল প্যানেল</h3>
+
+      <div id="approvalSection" class="hidden" style="margin-bottom:18px;">
+        <h4 id="approvalTitle">অ্যাকাউন্ট অনুমোদন (Approval)</h4>
+        <div style="overflow:auto;">
+          <table>
+            <thead>
+              <tr><th>নাম</th><th>ফোন</th><th>Role</th><th>স্ট্যাটাস</th><th>অ্যাকশন</th></tr>
+            </thead>
+            <tbody id="approvalBody"></tbody>
+          </table>
+        </div>
+      </div>
+
       <div id="adminShopSection" class="hidden" style="margin-bottom:16px;">
         <h4>দোকান Open / Close</h4>
         <div id="shopsAdminList"></div>
@@ -118,7 +139,7 @@
         <h4>নতুন প্রোডাক্ট যুক্ত করুন</h4>
         <div class="form-grid">
           <select id="prodStore"></select>
-          <input id="prodTitle" placeholder="প্রোডাক্টের নাম" />
+          <input id="prodTitle" autocomplete="off" placeholder="প্রোডাক্টের নাম" />
           <input id="prodPrice" type="number" placeholder="দাম (BDT)" />
           <input id="prodImgFile" type="file" accept="image/*" />
           <button onclick="addProduct()">প্রোডাক্ট যোগ করুন</button>
@@ -138,7 +159,13 @@
       </div>
     </section>
 
-    <section id="cartSection" class="card">
+    <section id="guestCartNotice" class="card">
+      <h3 style="margin-top:0;">অর্ডার করতে লগইন করুন</h3>
+      <p class="msg">Customer হিসেবে লগইন করার পর আপনার কার্ট ও ডেলিভারি ফর্ম দেখতে পাবেন।</p>
+      <button onclick="scrollToAuth()">লগইন করুন</button>
+    </section>
+
+    <section id="cartSection" class="card hidden">
       <h3 style="margin-top:0;">আপনার কার্ট</h3>
       <div id="cartItems" class="msg">কার্ট খালি আছে।</div>
       <div class="form-grid" style="margin-top:12px;">
@@ -146,10 +173,10 @@
           <option value="inside">ডেলিভারি জোন: সিলেটের ভেতরে (৬০ টাকা/স্টোর)</option>
           <option value="outside">ডেলিভারি জোন: বাইরে (১২০ টাকা/স্টোর)</option>
         </select>
-        <input id="custName" placeholder="আপনার নাম" />
-        <input id="custPhone" placeholder="মোবাইল নম্বর" />
-        <input id="custAddress" placeholder="সম্পূর্ণ ঠিকানা" />
-        <input id="custMap" placeholder="Google Map লিংক (ঐচ্ছিক)" />
+        <input id="custName" name="bdb_cust_name" autocomplete="off" placeholder="আপনার নাম" />
+        <input id="custPhone" name="bdb_cust_phone" autocomplete="off" placeholder="মোবাইল নম্বর" />
+        <input id="custAddress" name="bdb_cust_address" autocomplete="off" placeholder="সম্পূর্ণ ঠিকানা" />
+        <input id="custMap" name="bdb_cust_map" autocomplete="off" placeholder="Google Map লিংক (ঐচ্ছিক)" />
         <button class="secondary" onclick="useGPS()">বর্তমান GPS লোকেশন নিন</button>
         <button onclick="placeOrder()">অর্ডার কনফার্ম করুন</button>
       </div>
@@ -161,6 +188,7 @@
     const SUPABASE_URL = "https://cfdycftijfilwhhcdjyr.supabase.co";
     const SUPABASE_KEY = "sb_publishable_JdzN99ZDR36z4vb_-NdWtg_XsDAKmPS";
     const ADMIN_WHATSAPP = "01782410548";
+    const MAIN_ADMIN_EMAIL = "ashrafulislambg23@gmail.com";
     const STORAGE_BUCKET = "product-images";
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -170,6 +198,7 @@
       profile: null,
       shops: [],
       products: [],
+      approvalUsers: [],
       cart: [],
       selectedStore: "ALL",
       authMode: "login",
@@ -181,6 +210,18 @@
       shop: "Shop Owner",
       admin: "Admin"
     };
+
+    function isMainAdmin() {
+      const emailMatch = (state.user?.email || "").toLowerCase() === MAIN_ADMIN_EMAIL.toLowerCase();
+      return Boolean(state.profile?.is_super_admin) || emailMatch;
+    }
+
+    function isRoleApproved() {
+      const role = (state.profile?.role || "customer").toLowerCase();
+      if (role === "customer") return true;
+      if (isMainAdmin()) return true;
+      return Boolean(state.profile?.is_approved);
+    }
 
     function normalizePhone(raw) {
       let p = (raw || "").replace(/[^0-9]/g, "");
@@ -196,7 +237,10 @@
     }
 
     function scrollToAuth() { document.getElementById("authSection").scrollIntoView({ behavior: "smooth" }); }
-    function scrollToCart() { document.getElementById("cartSection").scrollIntoView({ behavior: "smooth" }); }
+    function scrollToCart() {
+      const target = state.user ? document.getElementById("cartSection") : document.getElementById("guestCartNotice");
+      target.scrollIntoView({ behavior: "smooth" });
+    }
     function showAllProducts() {
       state.selectedStore = "ALL";
       document.getElementById("searchInput").value = "";
@@ -265,10 +309,12 @@
 
         if (data.session) {
           await syncSession(data.session, role);
-          alert(`${ROLE_LABELS[role]} রেজিস্ট্রেশন ও লগইন সফল হয়েছে!`);
           if (role === "customer") {
+            alert("Customer রেজিস্ট্রেশন ও লগইন সফল হয়েছে!");
             showAllProducts();
             document.getElementById("catalogSection").scrollIntoView({ behavior: "smooth" });
+          } else {
+            alert(`${ROLE_LABELS[role]} রেজিস্ট্রেশন হয়েছে। অনুমোদন না পাওয়া পর্যন্ত কন্ট্রোল প্যানেল লক থাকবে।`);
           }
         } else {
           alert("রেজিস্ট্রেশন সম্পন্ন হয়েছে। এখন সংশ্লিষ্ট লগইন ট্যাব থেকে লগইন করুন।");
@@ -300,6 +346,11 @@
           return;
         }
 
+        if ((actualRole === "shop" || actualRole === "admin") && !isRoleApproved()) {
+          alert("আপনার অ্যাকাউন্টটি এখনও অনুমোদিত হয়নি (Pending Approval)।");
+          return;
+        }
+
         alert(`${ROLE_LABELS[actualRole]} লগইন সফল হয়েছে!`);
         if (actualRole === "customer") {
           showAllProducts();
@@ -316,6 +367,14 @@
         state.user = null;
         state.profile = null;
         state.products = [];
+        state.approvalUsers = [];
+        state.cart = [];
+        document.getElementById("custName").value = "";
+        document.getElementById("custPhone").value = "";
+        document.getElementById("custAddress").value = "";
+        document.getElementById("custMap").value = "";
+        document.getElementById("loginPassword").value = "";
+        renderCart();
         renderProducts();
         updateAuthUI();
       } catch (err) {
@@ -330,6 +389,7 @@
       if (!state.user) {
         state.profile = null;
         state.products = [];
+        state.approvalUsers = [];
         renderProducts();
         updateAuthUI();
         return;
@@ -352,7 +412,9 @@
             role: state.user.user_metadata?.role || fallbackRole || "customer",
             full_name: state.user.user_metadata?.full_name || state.user.user_metadata?.phone || state.user.email,
             phone: state.user.user_metadata?.phone || "",
-            shop_name: state.user.user_metadata?.shop_name || ""
+            shop_name: state.user.user_metadata?.shop_name || "",
+            is_approved: false,
+            is_super_admin: false
           };
         }
       } catch (_) {
@@ -361,7 +423,9 @@
           role: state.user.user_metadata?.role || fallbackRole || "customer",
           full_name: state.user.user_metadata?.full_name || state.user.email,
           phone: state.user.user_metadata?.phone || "",
-          shop_name: state.user.user_metadata?.shop_name || ""
+          shop_name: state.user.user_metadata?.shop_name || "",
+          is_approved: false,
+          is_super_admin: false
         };
       }
 
@@ -374,8 +438,13 @@
 
       updateAuthUI();
       await loadShopsAndProducts();
-      if (state.profile?.role === "admin" || state.profile?.role === "shop") {
+
+      const role = (state.profile?.role || "customer").toLowerCase();
+      if ((role === "admin" || role === "shop") && isRoleApproved()) {
         await loadOrders();
+        if (role === "admin") {
+          await loadApprovalUsers();
+        }
       }
     }
 
@@ -383,9 +452,13 @@
       const badge = document.getElementById("roleBadge");
       const status = document.getElementById("authStatus");
       const panel = document.getElementById("controlPanel");
+      const pendingNotice = document.getElementById("pendingApprovalNotice");
+      const approvalSec = document.getElementById("approvalSection");
       const adminShopSec = document.getElementById("adminShopSection");
       const catalogSection = document.getElementById("catalogSection");
       const guestNotice = document.getElementById("guestCatalogNotice");
+      const cartSection = document.getElementById("cartSection");
+      const guestCartNotice = document.getElementById("guestCartNotice");
       const headerLogoutBtn = document.getElementById("headerLogoutBtn");
       const loginLogoutBtn = document.getElementById("loginLogoutBtn");
 
@@ -393,8 +466,13 @@
         badge.textContent = "Guest";
         status.textContent = "লগইন করা নেই।";
         panel.classList.add("hidden");
+        pendingNotice.classList.add("hidden");
+        approvalSec.classList.add("hidden");
+        adminShopSec.classList.add("hidden");
         if (catalogSection) catalogSection.classList.add("hidden");
         if (guestNotice) guestNotice.classList.remove("hidden");
+        if (cartSection) cartSection.classList.add("hidden");
+        if (guestCartNotice) guestCartNotice.classList.remove("hidden");
         if (headerLogoutBtn) headerLogoutBtn.classList.add("hidden");
         if (loginLogoutBtn) loginLogoutBtn.classList.add("hidden");
         return;
@@ -402,22 +480,114 @@
 
       if (catalogSection) catalogSection.classList.remove("hidden");
       if (guestNotice) guestNotice.classList.add("hidden");
+      if (cartSection) cartSection.classList.remove("hidden");
+      if (guestCartNotice) guestCartNotice.classList.add("hidden");
       if (headerLogoutBtn) headerLogoutBtn.classList.remove("hidden");
       if (loginLogoutBtn) loginLogoutBtn.classList.remove("hidden");
 
       const role = (state.profile?.role || "customer").toLowerCase();
-      const label = ROLE_LABELS[role] || role;
+      const superAdmin = isMainAdmin();
+      const approved = isRoleApproved();
+      const label = superAdmin ? "Main Admin" : (ROLE_LABELS[role] || role);
       const displayName = state.profile?.full_name || state.profile?.phone || state.user.email;
+
       badge.textContent = `${label.toUpperCase()}: ${displayName}`;
-      status.textContent = `লগইনকৃত: ${displayName} (${state.profile?.phone || state.user.email}) | Role: ${label}`;
+      status.textContent = `লগইনকৃত: ${displayName} (${state.profile?.phone || state.user.email}) | Role: ${label}${role !== "customer" ? ` | Approved: ${approved ? "Yes" : "Pending"}` : ""}`;
 
       if (role === "admin" || role === "shop") {
+        if (!approved) {
+          panel.classList.add("hidden");
+          pendingNotice.classList.remove("hidden");
+          return;
+        }
+        pendingNotice.classList.add("hidden");
         panel.classList.remove("hidden");
         adminShopSec.classList.toggle("hidden", role !== "admin");
+        approvalSec.classList.toggle("hidden", role !== "admin");
+        document.getElementById("approvalTitle").textContent = superAdmin
+          ? "অ্যাকাউন্ট অনুমোদন (Shop Owner & Admin)"
+          : "Shop Owner অনুমোদন (Co-Admin)";
         renderShopsAdmin();
         populateProductStoreSelect();
       } else {
         panel.classList.add("hidden");
+        pendingNotice.classList.add("hidden");
+      }
+    }
+
+    async function loadApprovalUsers() {
+      if ((state.profile?.role || "").toLowerCase() !== "admin" || !isRoleApproved()) return;
+      try {
+        let query = sb.from("profiles").select("id, full_name, phone, role, shop_name, is_approved, is_super_admin").order("role");
+        if (!isMainAdmin()) {
+          query = query.eq("role", "shop");
+        }
+        const { data, error } = await query;
+        if (error) throw error;
+        state.approvalUsers = data || [];
+        renderApprovalUsers();
+      } catch (err) {
+        console.error("Approval load error:", err);
+      }
+    }
+
+    function renderApprovalUsers() {
+      const body = document.getElementById("approvalBody");
+      if (!body) return;
+      const superAdmin = isMainAdmin();
+
+      const rows = (state.approvalUsers || []).filter(u => {
+        if (u.role === "customer") return false;
+        if (!superAdmin && u.role !== "shop") return false;
+        return true;
+      });
+
+      body.innerHTML = "";
+      if (!rows.length) {
+        body.innerHTML = `<tr><td colspan="5">কোনো Shop Owner / Admin পাওয়া যায়নি।</td></tr>`;
+        return;
+      }
+
+      rows.forEach(u => {
+        const isTargetMainAdmin = Boolean(u.is_super_admin);
+        const canToggle = superAdmin ? !isTargetMainAdmin : (u.role === "shop");
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${u.full_name || "-"}${u.shop_name ? ` (${u.shop_name})` : ""}</td>
+          <td>${u.phone || "-"}</td>
+          <td>${isTargetMainAdmin ? "Main Admin" : (ROLE_LABELS[u.role] || u.role)}</td>
+          <td>${u.is_approved ? "Approved" : "Pending"}</td>
+          <td>
+            ${canToggle
+              ? `<button class="${u.is_approved ? "danger" : "success"}" onclick="toggleUserApproval('${u.id}', ${!u.is_approved})">${u.is_approved ? "Revoke" : "Approve"}</button>`
+              : `<span style="color:#64748b;">Locked</span>`}
+          </td>
+        `;
+        body.appendChild(tr);
+      });
+    }
+
+    async function toggleUserApproval(userId, nextApproved) {
+      try {
+        const target = state.approvalUsers.find(u => u.id === userId);
+        if (!target) return;
+        if (target.is_super_admin) {
+          return alert("Main Admin-এর স্ট্যাটাস পরিবর্তন করা যাবে না।");
+        }
+        if (!isMainAdmin() && target.role !== "shop") {
+          return alert("Co-Admin শুধু Shop Owner-দের অনুমোদন বা Revoke করতে পারবে।");
+        }
+
+        const { error } = await sb
+          .from("profiles")
+          .update({ is_approved: nextApproved })
+          .eq("id", userId);
+        if (error) throw error;
+
+        await loadApprovalUsers();
+        alert(nextApproved ? "অ্যাকাউন্ট Approve করা হয়েছে।" : "অ্যাকাউন্ট Revoke করা হয়েছে।");
+      } catch (err) {
+        alert("Approval আপডেট এরর: " + (err.message || err));
       }
     }
 
@@ -500,7 +670,10 @@
 
       filtered.forEach(p => {
         const isOpen = openMap[p.store_name] !== false;
-        const canDelete = state.profile?.role === "admin" || (state.profile?.role === "shop" && state.profile?.shop_name === p.store_name);
+        const canDelete = isRoleApproved() && (
+          state.profile?.role === "admin" ||
+          (state.profile?.role === "shop" && state.profile?.shop_name === p.store_name)
+        );
         const card = document.createElement("div");
         card.className = "prod";
         card.innerHTML = `
@@ -535,6 +708,7 @@
 
     async function addProduct() {
       try {
+        if (!isRoleApproved()) return alert("আপনার অ্যাকাউন্ট অনুমোদিত নয়।");
         const store_name = document.getElementById("prodStore").value;
         const title = document.getElementById("prodTitle").value.trim();
         const price = Number(document.getElementById("prodPrice").value);
@@ -648,6 +822,7 @@
 
     async function placeOrder() {
       try {
+        if (!state.user) return alert("অর্ডার করতে আগে লগইন করুন।");
         if (!state.cart.length) return alert("কার্ট খালি।");
         const customer_name = document.getElementById("custName").value.trim();
         const phone = document.getElementById("custPhone").value.trim();
