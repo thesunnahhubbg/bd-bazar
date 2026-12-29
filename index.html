@@ -181,6 +181,21 @@
         </div>
       </div>
 
+      <div id="tempPasswordResetSection" class="hidden" style="margin-bottom:18px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#fff7ed;">
+        <h4 style="margin:0 0 8px;">ফোন-ভিত্তিক ইউজারের অস্থায়ী পাসওয়ার্ড সেট (Main Admin)</h4>
+        <div class="form-grid">
+          <select id="resetUserRole">
+            <option value="customer">Customer</option>
+            <option value="shop">Shop Owner</option>
+            <option value="admin">Admin</option>
+          </select>
+          <input id="resetUserPhone" autocomplete="off" placeholder="মোবাইল নম্বর (যেমন: 01712345678)" />
+          <input id="resetTempPassword" type="text" autocomplete="off" placeholder="অস্থায়ী পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" />
+          <button type="button" class="success" onclick="setTempUserPassword()">পাসওয়ার্ড সেট করুন</button>
+        </div>
+        <div id="resetPasswordMsg" class="msg"></div>
+      </div>
+
       <div id="adminShopSection" class="hidden" style="margin-bottom:16px;">
         <h4>দোকান Open / Close</h4>
         <div id="shopsAdminList"></div>
@@ -713,6 +728,7 @@
       const pendingNotice = document.getElementById("pendingApprovalNotice");
       const approvalSec = document.getElementById("approvalSection");
       const customerDirSec = document.getElementById("customerDirectorySection");
+      const tempResetSec = document.getElementById("tempPasswordResetSection");
       const adminShopSec = document.getElementById("adminShopSection");
       const catalogSection = document.getElementById("catalogSection");
       const guestNotice = document.getElementById("guestCatalogNotice");
@@ -729,6 +745,7 @@
         pendingNotice.classList.add("hidden");
         approvalSec.classList.add("hidden");
         if (customerDirSec) customerDirSec.classList.add("hidden");
+        if (tempResetSec) tempResetSec.classList.add("hidden");
         adminShopSec.classList.add("hidden");
         catalogSection.classList.add("hidden");
         guestNotice.classList.remove("hidden");
@@ -810,6 +827,9 @@
         if (customerDirSec) {
           customerDirSec.classList.toggle("hidden", !superAdmin);
         }
+        if (tempResetSec) {
+          tempResetSec.classList.toggle("hidden", !superAdmin);
+        }
         document.getElementById("approvalTitle").textContent = superAdmin
           ? "অ্যাকাউন্ট অনুমোদন (Shop Owner & Admin)"
           : "Shop Owner অনুমোদন (Co-Admin)";
@@ -824,6 +844,33 @@
         workspaceNav.classList.add("hidden");
         panel.classList.add("hidden");
         catalogSection.classList.remove("hidden");
+      }
+    }
+
+    async function setTempUserPassword() {
+      const msgEl = document.getElementById("resetPasswordMsg");
+      const role = document.getElementById("resetUserRole").value;
+      const phone = document.getElementById("resetUserPhone").value.trim();
+      const newPassword = document.getElementById("resetTempPassword").value;
+
+      if (!phone || newPassword.length < 6) {
+        return alert("মোবাইল নম্বর এবং কমপক্ষে ৬ অক্ষরের অস্থায়ী পাসওয়ার্ড দিন।");
+      }
+
+      try {
+        if (msgEl) msgEl.textContent = "আপডেট হচ্ছে...";
+        const { data, error } = await sb.functions.invoke("reset-phone-password", {
+          body: { role, phone, newPassword }
+        });
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+
+        if (msgEl) msgEl.textContent = data?.message || "অস্থায়ী পাসওয়ার্ড সেট হয়েছে।";
+        document.getElementById("resetTempPassword").value = "";
+        alert(`সফল! অস্থায়ী পাসওয়ার্ড: ${newPassword}\nএটি WhatsApp-এ ইউজারকে পাঠিয়ে দিন।`);
+      } catch (err) {
+        if (msgEl) msgEl.textContent = "এরর: " + (err.message || err);
+        alert("পাসওয়ার্ড সেট করা যায়নি: " + (err.message || err));
       }
     }
 
