@@ -194,6 +194,11 @@
           <button type="button" class="success" onclick="setTempUserPassword()">পাসওয়ার্ড সেট করুন</button>
         </div>
         <div id="resetPasswordMsg" class="msg"></div>
+        <div id="resetWaShareWrap" class="hidden" style="margin-top:8px;">
+          <a id="resetWaShareBtn" href="#" target="_blank" rel="noopener" style="display:inline-block;background:#16a34a;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:700;">
+            Customer WhatsApp-এ পাঠান
+          </a>
+        </div>
       </div>
 
       <div id="adminShopSection" class="hidden" style="margin-bottom:16px;">
@@ -849,6 +854,9 @@
 
     async function setTempUserPassword() {
       const msgEl = document.getElementById("resetPasswordMsg");
+      const waWrap = document.getElementById("resetWaShareWrap");
+      const waBtn = document.getElementById("resetWaShareBtn");
+
       const role = document.getElementById("resetUserRole").value;
       const phone = document.getElementById("resetUserPhone").value.trim();
       const newPassword = document.getElementById("resetTempPassword").value;
@@ -859,15 +867,33 @@
 
       try {
         if (msgEl) msgEl.textContent = "আপডেট হচ্ছে...";
+        if (waWrap) waWrap.classList.add("hidden");
+
         const { data, error } = await sb.functions.invoke("reset-phone-password", {
           body: { role, phone, newPassword }
         });
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
 
+        const cleanPhone = normalizePhone(phone);
+        const roleLabel = ROLE_LABELS[role] || role;
+        const waText = encodeURIComponent(
+          `BD Bazaar অ্যাকাউন্টের অস্থায়ী পাসওয়ার্ড সেট করা হয়েছে।\n` +
+          `Role: ${roleLabel}\n` +
+          `মোবাইল: ${cleanPhone}\n` +
+          `অস্থায়ী পাসওয়ার্ড: ${newPassword}\n` +
+          `লগইন লিংক: https://bd-bazar-ba.vercel.app\n` +
+          `(নিরাপত্তার স্বার্থে লগইন করার পর পাসওয়ার্ড বদলে নিন।)`
+        );
+
         if (msgEl) msgEl.textContent = data?.message || "অস্থায়ী পাসওয়ার্ড সেট হয়েছে।";
+        if (waBtn && cleanPhone.length >= 10) {
+          waBtn.href = `https://wa.me/88${cleanPhone}?text=${waText}`;
+          waWrap.classList.remove("hidden");
+        }
+
         document.getElementById("resetTempPassword").value = "";
-        alert(`সফল! অস্থায়ী পাসওয়ার্ড: ${newPassword}\nএটি WhatsApp-এ ইউজারকে পাঠিয়ে দিন।`);
+        alert(`সফল! নিচের "Customer WhatsApp-এ পাঠান" বাটন চেপে কাস্টমারকে পাঠাতে পারেন।`);
       } catch (err) {
         if (msgEl) msgEl.textContent = "এরর: " + (err.message || err);
         alert("পাসওয়ার্ড সেট করা যায়নি: " + (err.message || err));
