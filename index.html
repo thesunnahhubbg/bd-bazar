@@ -130,8 +130,10 @@
       </div>
 
       <div id="recoveryBox" class="form-grid hidden" style="margin-top:12px;">
+        <div style="grid-column:1/-1;font-weight:700;color:#ea580c;">নতুন পাসওয়ার্ড সেট করুন</div>
         <input id="newPasswordInput" type="password" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" />
         <button type="button" class="success" onclick="updateRecoveredPassword()">নতুন পাসওয়ার্ড সেভ করুন</button>
+        <button type="button" class="secondary" onclick="cancelRecoveryMode()">বাতিল করুন</button>
       </div>
 
       <div id="loggedInAccountBox" class="hidden" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
@@ -259,7 +261,8 @@
       activeView: "products",
       authMode: "login",
       activeRoleTab: "customer",
-      authDrawerOpen: true
+      authDrawerOpen: true,
+      passwordRecoveryMode: false
     };
 
     const ROLE_LABELS = {
@@ -397,14 +400,35 @@
       window.open(`https://wa.me/88${normalizePhone(ADMIN_WHATSAPP)}?text=${text}`, "_blank", "noopener");
     }
 
+    function showRecoveryBoxUI() {
+      state.passwordRecoveryMode = true;
+      state.authDrawerOpen = true;
+      document.getElementById("authSection").classList.remove("hidden");
+      document.getElementById("authTabsWrap").classList.add("hidden");
+      document.getElementById("recoveryBox").classList.remove("hidden");
+      document.getElementById("authHeading").textContent = "পাসওয়ার্ড রিসেট করুন";
+      document.getElementById("recoveryBox").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function cancelRecoveryMode() {
+      state.passwordRecoveryMode = false;
+      document.getElementById("newPasswordInput").value = "";
+      document.getElementById("recoveryBox").classList.add("hidden");
+      window.history.replaceState({}, "", window.location.pathname);
+      updateAuthUI();
+    }
+
     async function updateRecoveredPassword() {
       const password = document.getElementById("newPasswordInput").value;
       if (password.length < 6) return alert("কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।");
       const { error } = await sb.auth.updateUser({ password });
       if (error) return alert("পাসওয়ার্ড আপডেট এরর: " + error.message);
-      alert("নতুন পাসওয়ার্ড সেভ হয়েছে! এখন লগইন করুন।");
+      alert("নতুন পাসওয়ার্ড সেভ হয়েছে!");
+      state.passwordRecoveryMode = false;
       document.getElementById("newPasswordInput").value = "";
       document.getElementById("recoveryBox").classList.add("hidden");
+      window.history.replaceState({}, "", window.location.pathname);
+      updateAuthUI();
     }
 
     async function registerUser() {
@@ -498,7 +522,9 @@
         state.cart = [];
         state.selectedStore = "ALL";
         state.activeView = "products";
+        state.passwordRecoveryMode = false;
         state.authDrawerOpen = true;
+        document.getElementById("recoveryBox").classList.add("hidden");
         document.getElementById("custName").value = "";
         document.getElementById("custPhone").value = "";
         document.getElementById("custAddress").value = "";
@@ -575,7 +601,9 @@
         }
       }
 
-      state.authDrawerOpen = false;
+      if (!state.passwordRecoveryMode) {
+        state.authDrawerOpen = false;
+      }
       updateAuthUI();
       await loadShopsAndProducts();
 
@@ -593,6 +621,7 @@
       const status = document.getElementById("authStatus");
       const authSection = document.getElementById("authSection");
       const authTabsWrap = document.getElementById("authTabsWrap");
+      const recoveryBox = document.getElementById("recoveryBox");
       const loggedInAccountBox = document.getElementById("loggedInAccountBox");
       const closeAuthBtn = document.getElementById("closeAuthBtn");
       const headerAuthBtn = document.getElementById("headerAuthBtn");
@@ -630,10 +659,13 @@
         headerAuthBtn.classList.remove("hidden");
 
         authSection.classList.remove("hidden");
-        authTabsWrap.classList.remove("hidden");
+        authTabsWrap.classList.toggle("hidden", state.passwordRecoveryMode);
+        recoveryBox.classList.toggle("hidden", !state.passwordRecoveryMode);
         loggedInAccountBox.classList.add("hidden");
         closeAuthBtn.classList.add("hidden");
-        document.getElementById("authHeading").textContent = "আলাদা লগইন ও রেজিস্ট্রেশন (Admin / Shop Owner / Customer)";
+        document.getElementById("authHeading").textContent = state.passwordRecoveryMode
+          ? "পাসওয়ার্ড রিসেট করুন"
+          : "আলাদা লগইন ও রেজিস্ট্রেশন (Admin / Shop Owner / Customer)";
         return;
       }
 
@@ -655,11 +687,15 @@
       cartSection.classList.toggle("hidden", !isCustomer);
 
       headerAuthBtn.classList.toggle("hidden", !isCustomer);
-      authSection.classList.toggle("hidden", !state.authDrawerOpen);
+      const shouldShowAuth = state.authDrawerOpen || state.passwordRecoveryMode;
+      authSection.classList.toggle("hidden", !shouldShowAuth);
       authTabsWrap.classList.add("hidden");
+      recoveryBox.classList.toggle("hidden", !state.passwordRecoveryMode);
       loggedInAccountBox.classList.remove("hidden");
       closeAuthBtn.classList.remove("hidden");
-      document.getElementById("authHeading").textContent = `${label} অ্যাকাউন্ট`;
+      document.getElementById("authHeading").textContent = state.passwordRecoveryMode
+        ? "পাসওয়ার্ড রিসেট করুন"
+        : `${label} অ্যাকাউন্ট`;
 
       if (!isCustomer && !isRoleApproved()) {
         workspaceNav.classList.add("hidden");
@@ -1234,9 +1270,8 @@
 
     sb.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") {
-        state.authDrawerOpen = true;
-        updateAuthUI();
-        document.getElementById("recoveryBox").classList.remove("hidden");
+        state.user = session?.user || state.user;
+        showRecoveryBoxUI();
         return;
       }
       if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "TOKEN_REFRESHED") {
@@ -1245,8 +1280,16 @@
     });
 
     (async function init() {
+      const hashOrSearch = window.location.hash + window.location.search;
+      if (hashOrSearch.includes("type=recovery")) {
+        state.passwordRecoveryMode = true;
+        state.authDrawerOpen = true;
+      }
       const { data } = await sb.auth.getSession();
       await syncSession(data.session);
+      if (state.passwordRecoveryMode) {
+        showRecoveryBoxUI();
+      }
     })();
   </script>
 </body>
