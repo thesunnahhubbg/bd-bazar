@@ -119,6 +119,19 @@
           <input id="regPassword" name="reg_pass" type="password" autocomplete="new-password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" />
           <button id="regSubmitBtn" onclick="registerUser()">Customer রেজিস্টার করুন</button>
         </div>
+
+        <div style="margin-top:10px;">
+          <button type="button" class="secondary" onclick="toggleForgotBox()">পাসওয়ার্ড ভুলে গেছেন?</button>
+          <div id="forgotBox" class="form-grid hidden" style="margin-top:10px;">
+            <input id="forgotIdentifier" autocomplete="off" placeholder="রেজিস্টার্ড ইমেইল অথবা মোবাইল নম্বর" />
+            <button type="button" onclick="handleForgotPassword()">রিসেট রিকোয়েস্ট পাঠান</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="recoveryBox" class="form-grid hidden" style="margin-top:12px;">
+        <input id="newPasswordInput" type="password" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" />
+        <button type="button" class="success" onclick="updateRecoveredPassword()">নতুন পাসওয়ার্ড সেভ করুন</button>
       </div>
 
       <div id="loggedInAccountBox" class="hidden" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
@@ -144,6 +157,18 @@
               <tr><th>নাম</th><th>ফোন</th><th>Role</th><th>স্ট্যাটাস</th><th>অ্যাকশন</th></tr>
             </thead>
             <tbody id="approvalBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="customerDirectorySection" class="hidden" style="margin-bottom:18px;">
+        <h4>রেজিস্টার্ড কাস্টমার তালিকা (Main Admin)</h4>
+        <div style="overflow:auto;">
+          <table>
+            <thead>
+              <tr><th>নাম</th><th>ফোন</th><th>ইমেইল / আইডি</th><th>এলাকা</th><th>স্ট্যাটাস</th></tr>
+            </thead>
+            <tbody id="customersBody"></tbody>
           </table>
         </div>
       </div>
@@ -347,6 +372,41 @@
       }
     }
 
+    function toggleForgotBox() {
+      document.getElementById("forgotBox").classList.toggle("hidden");
+    }
+
+    async function handleForgotPassword() {
+      const raw = document.getElementById("forgotIdentifier").value.trim();
+      const role = state.activeRoleTab || "customer";
+      if (!raw) return alert("ইমেইল অথবা মোবাইল নম্বর দিন।");
+
+      if (raw.includes("@")) {
+        const { error } = await sb.auth.resetPasswordForEmail(raw, {
+          redirectTo: window.location.origin
+        });
+        if (error) return alert("রিসেট লিংক এরর: " + error.message);
+        alert("আপনার ইমেইলে পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে।");
+        return;
+      }
+
+      const phone = normalizePhone(raw);
+      const text = encodeURIComponent(
+        `BD Bazaar Password Reset Request\nRole: ${ROLE_LABELS[role] || role}\nPhone: ${phone}`
+      );
+      window.open(`https://wa.me/88${normalizePhone(ADMIN_WHATSAPP)}?text=${text}`, "_blank", "noopener");
+    }
+
+    async function updateRecoveredPassword() {
+      const password = document.getElementById("newPasswordInput").value;
+      if (password.length < 6) return alert("কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।");
+      const { error } = await sb.auth.updateUser({ password });
+      if (error) return alert("পাসওয়ার্ড আপডেট এরর: " + error.message);
+      alert("নতুন পাসওয়ার্ড সেভ হয়েছে! এখন লগইন করুন।");
+      document.getElementById("newPasswordInput").value = "";
+      document.getElementById("recoveryBox").classList.add("hidden");
+    }
+
     async function registerUser() {
       try {
         const role = state.activeRoleTab;
@@ -544,6 +604,7 @@
       const controlPanelHeading = document.getElementById("controlPanelHeading");
       const pendingNotice = document.getElementById("pendingApprovalNotice");
       const approvalSec = document.getElementById("approvalSection");
+      const customerDirSec = document.getElementById("customerDirectorySection");
       const adminShopSec = document.getElementById("adminShopSection");
       const catalogSection = document.getElementById("catalogSection");
       const guestNotice = document.getElementById("guestCatalogNotice");
@@ -558,6 +619,7 @@
         panel.classList.add("hidden");
         pendingNotice.classList.add("hidden");
         approvalSec.classList.add("hidden");
+        if (customerDirSec) customerDirSec.classList.add("hidden");
         adminShopSec.classList.add("hidden");
         catalogSection.classList.add("hidden");
         guestNotice.classList.remove("hidden");
@@ -589,11 +651,9 @@
       guestNotice.classList.add("hidden");
       guestCartNotice.classList.add("hidden");
 
-      // Cart: শুধু Customer-এর জন্য
       headerCartBtn.classList.toggle("hidden", !isCustomer);
       cartSection.classList.toggle("hidden", !isCustomer);
 
-      // Auth Section: লগইনের পর ডিফল্টভাবে বন্ধ; অ্যাকাউন্ট বাটনে চাপলে শুধু নিজের অ্যাকাউন্ট তথ্য + লগআউট দেখাবে (অন্য রোলের ট্যাব নয়)
       headerAuthBtn.classList.toggle("hidden", !isCustomer);
       authSection.classList.toggle("hidden", !state.authDrawerOpen);
       authTabsWrap.classList.add("hidden");
@@ -629,6 +689,9 @@
           : `${label} কন্ট্রোল প্যানেল`;
         adminShopSec.classList.toggle("hidden", role !== "admin");
         approvalSec.classList.toggle("hidden", role !== "admin");
+        if (customerDirSec) {
+          customerDirSec.classList.toggle("hidden", !superAdmin);
+        }
         document.getElementById("approvalTitle").textContent = superAdmin
           ? "অ্যাকাউন্ট অনুমোদন (Shop Owner & Admin)"
           : "Shop Owner অনুমোদন (Co-Admin)";
@@ -649,7 +712,10 @@
     async function loadApprovalUsers() {
       if (currentRole() !== "admin" || !isRoleApproved()) return;
       try {
-        let query = sb.from("profiles").select("id, full_name, phone, role, shop_name, is_approved, is_super_admin").order("role");
+        let query = sb
+          .from("profiles")
+          .select("id, full_name, phone, email, area, role, shop_name, is_approved, is_super_admin, created_at")
+          .order("created_at", { ascending: false });
         if (!isMainAdmin()) {
           query = query.eq("role", "shop");
         }
@@ -657,6 +723,7 @@
         if (error) throw error;
         state.approvalUsers = data || [];
         renderApprovalUsers();
+        renderCustomerDirectory();
       } catch (err) {
         console.error("Approval load error:", err);
       }
@@ -693,6 +760,36 @@
               ? `<button class="${u.is_approved ? "danger" : "success"}" onclick="toggleUserApproval('${u.id}', ${!u.is_approved})">${u.is_approved ? "Revoke" : "Approve"}</button>`
               : `<span style="color:#64748b;">Locked</span>`}
           </td>
+        `;
+        body.appendChild(tr);
+      });
+    }
+
+    function renderCustomerDirectory() {
+      const body = document.getElementById("customersBody");
+      if (!body) return;
+      if (!isMainAdmin()) {
+        body.innerHTML = "";
+        return;
+      }
+
+      const customers = (state.approvalUsers || []).filter(u => (u.role || "").toLowerCase() === "customer");
+      body.innerHTML = "";
+
+      if (!customers.length) {
+        body.innerHTML = `<tr><td colspan="5">কোনো রেজিস্টার্ড কাস্টমার পাওয়া যায়নি।</td></tr>`;
+        return;
+      }
+
+      customers.forEach(c => {
+        const isSyntheticEmail = (c.email || "").endsWith("@phone.bdbazaar.local");
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${c.full_name || "-"}</td>
+          <td>${c.phone || "-"}</td>
+          <td>${isSyntheticEmail ? "ফোন-ভিত্তিক অ্যাকাউন্ট" : (c.email || "-")}</td>
+          <td>${c.area || "-"}</td>
+          <td>${c.is_approved === false ? "Pending" : "Active"}</td>
         `;
         body.appendChild(tr);
       });
@@ -1136,6 +1233,12 @@
     }
 
     sb.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") {
+        state.authDrawerOpen = true;
+        updateAuthUI();
+        document.getElementById("recoveryBox").classList.remove("hidden");
+        return;
+      }
       if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "TOKEN_REFRESHED") {
         syncSession(session);
       }
