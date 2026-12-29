@@ -210,7 +210,14 @@
       </div>
 
       <div>
-        <h4>অর্ডার ম্যানেজমেন্ট</h4>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <h4 style="margin:0;">অর্ডার ম্যানেজমেন্ট</h4>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="adminOrderSearch" autocomplete="off" placeholder="Tracking ID / ফোন / নাম দিয়ে খুঁজুন..." oninput="renderAdminOrders()" style="max-width:260px;" />
+            <button type="button" class="secondary" onclick="clearAdminOrderSearch()">ক্লিয়ার</button>
+            <button type="button" class="secondary" onclick="loadOrders()">রিফ্রেশ</button>
+          </div>
+        </div>
         <div style="overflow:auto;">
           <table>
             <thead>
@@ -283,6 +290,7 @@
       shops: [],
       products: [],
       approvalUsers: [],
+      adminOrders: [],
       myOrders: [],
       selectedOrderId: null,
       cart: [],
@@ -561,6 +569,7 @@
         state.profile = null;
         state.products = [];
         state.approvalUsers = [];
+        state.adminOrders = [];
         state.myOrders = [];
         state.selectedOrderId = null;
         state.cart = [];
@@ -611,6 +620,7 @@
         state.profile = null;
         state.products = [];
         state.approvalUsers = [];
+        state.adminOrders = [];
         state.myOrders = [];
         state.authDrawerOpen = true;
         renderProducts();
@@ -1391,6 +1401,12 @@
       });
     }
 
+    function clearAdminOrderSearch() {
+      const inp = document.getElementById("adminOrderSearch");
+      if (inp) inp.value = "";
+      renderAdminOrders();
+    }
+
     async function loadOrders() {
       const { data, error } = await sb.from("orders").select("*").order("id", { ascending: false });
       if (error) return;
@@ -1398,7 +1414,7 @@
       const role = currentRole();
       const ownShop = (state.profile?.shop_name || "").trim().toLowerCase();
 
-      const rows = (data || []).filter(o => {
+      state.adminOrders = (data || []).filter(o => {
         if (role === "admin") return true;
         if (role === "shop") {
           if (!ownShop) return false;
@@ -1408,10 +1424,27 @@
         return false;
       });
 
+      renderAdminOrders();
+    }
+
+    function renderAdminOrders() {
+      const q = (document.getElementById("adminOrderSearch")?.value || "").trim().toLowerCase();
       const body = document.getElementById("ordersBody");
+      if (!body) return;
+
+      const rows = (state.adminOrders || []).filter(o => {
+        if (!q) return true;
+        return (
+          String(o.order_code || "").toLowerCase().includes(q) ||
+          String(o.phone || "").toLowerCase().includes(q) ||
+          String(o.customer_name || "").toLowerCase().includes(q) ||
+          String(o.stores || "").toLowerCase().includes(q)
+        );
+      });
+
       body.innerHTML = "";
       if (!rows.length) {
-        body.innerHTML = `<tr><td colspan="6">দেখার মতো কোনো অর্ডার নেই।</td></tr>`;
+        body.innerHTML = `<tr><td colspan="6">${q ? "এই Tracking ID বা তথ্যে কোনো অর্ডার পাওয়া যায়নি।" : "দেখার মতো কোনো অর্ডার নেই।"}</td></tr>`;
         return;
       }
 
@@ -1425,7 +1458,7 @@
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td>${o.order_code}</td>
+          <td><strong>${o.order_code}</strong></td>
           <td>${o.customer_name} (${o.phone})</td>
           <td>${o.stores}</td>
           <td>৳${o.total}</td>
