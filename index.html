@@ -238,6 +238,9 @@
             <button type="button" class="secondary" onclick="loadOrders()">রিফ্রেশ</button>
           </div>
         </div>
+
+        <div id="adminOrderDetailsBox" class="tracker-box hidden"></div>
+
         <div style="overflow:auto;">
           <table>
             <thead>
@@ -311,6 +314,7 @@
       products: [],
       approvalUsers: [],
       adminOrders: [],
+      selectedAdminOrderId: null,
       myOrders: [],
       selectedOrderId: null,
       cart: [],
@@ -336,6 +340,15 @@
       Delivered: { label: "Delivered (ডেলিভার্ড)", cls: "st-delivered", step: 3, note: "অর্ডারটি সফলভাবে ডেলিভারি সম্পন্ন হয়েছে।" },
       Cancelled: { label: "Cancelled (বাতিল)", cls: "st-cancelled", step: 0, note: "অর্ডারটি বাতিল করা হয়েছে। বিস্তারিত জানতে WhatsApp-এ যোগাযোগ করুন।" }
     };
+
+    function escapeHtml(value = "") {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     function currentRole() {
       return (state.profile?.role || "customer").toLowerCase();
@@ -590,6 +603,7 @@
         state.products = [];
         state.approvalUsers = [];
         state.adminOrders = [];
+        state.selectedAdminOrderId = null;
         state.myOrders = [];
         state.selectedOrderId = null;
         state.cart = [];
@@ -599,6 +613,7 @@
         state.authDrawerOpen = true;
         document.getElementById("recoveryBox").classList.add("hidden");
         document.getElementById("myOrdersSection").classList.add("hidden");
+        document.getElementById("adminOrderDetailsBox").classList.add("hidden");
         document.getElementById("custName").value = "";
         document.getElementById("custPhone").value = "";
         document.getElementById("custAddress").value = "";
@@ -942,13 +957,13 @@
         const canToggle = superAdmin ? !isTargetMainAdmin : (u.role === "shop");
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td>${u.full_name || "-"}${u.shop_name ? ` (${u.shop_name})` : ""}</td>
-          <td>${u.phone || "-"}</td>
-          <td>${isTargetMainAdmin ? "Main Admin" : (ROLE_LABELS[u.role] || u.role)}</td>
+          <td>${escapeHtml(u.full_name || "-")}${u.shop_name ? ` (${escapeHtml(u.shop_name)})` : ""}</td>
+          <td>${escapeHtml(u.phone || "-")}</td>
+          <td>${isTargetMainAdmin ? "Main Admin" : escapeHtml(ROLE_LABELS[u.role] || u.role)}</td>
           <td>${u.is_approved ? "Approved" : "Pending"}</td>
           <td>
             ${canToggle
-              ? `<button class="${u.is_approved ? "danger" : "success"}" onclick="toggleUserApproval('${u.id}', ${!u.is_approved})">${u.is_approved ? "Revoke" : "Approve"}</button>`
+              ? `<button class="${u.is_approved ? "danger" : "success"}" onclick="toggleUserApproval('${escapeHtml(u.id)}', ${!u.is_approved})">${u.is_approved ? "Revoke" : "Approve"}</button>`
               : `<span style="color:#64748b;">Locked</span>`}
           </td>
         `;
@@ -976,10 +991,10 @@
         const isSyntheticEmail = (c.email || "").endsWith("@phone.bdbazaar.local");
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td>${c.full_name || "-"}</td>
-          <td>${c.phone || "-"}</td>
-          <td>${isSyntheticEmail ? "ফোন-ভিত্তিক অ্যাকাউন্ট" : (c.email || "-")}</td>
-          <td>${c.area || "-"}</td>
+          <td>${escapeHtml(c.full_name || "-")}</td>
+          <td>${escapeHtml(c.phone || "-")}</td>
+          <td>${isSyntheticEmail ? "ফোন-ভিত্তিক অ্যাকাউন্ট" : escapeHtml(c.email || "-")}</td>
+          <td>${escapeHtml(c.area || "-")}</td>
           <td>${c.is_approved === false ? "Pending" : "Active"}</td>
         `;
         body.appendChild(tr);
@@ -1046,9 +1061,9 @@
 
       if (role === "shop" && ownShop) {
         state.selectedStore = ownShop;
-        sel.innerHTML = `<option value="${ownShop}">${ownShop}</option>`;
+        sel.innerHTML = `<option value="${escapeHtml(ownShop)}">${escapeHtml(ownShop)}</option>`;
         sel.value = ownShop;
-        pills.innerHTML = `<button class="pill active">${ownShop}</button>`;
+        pills.innerHTML = `<button class="pill active">${escapeHtml(ownShop)}</button>`;
         if (showAllBtn) showAllBtn.classList.add("hidden");
         return;
       }
@@ -1122,11 +1137,11 @@
         const card = document.createElement("div");
         card.className = "prod";
         card.innerHTML = `
-          <img src="${p.img || "https://via.placeholder.com/400x250?text=BD+Bazaar"}" alt="${p.title}" />
+          <img src="${escapeHtml(p.img || "https://via.placeholder.com/400x250?text=BD+Bazaar")}" alt="${escapeHtml(p.title)}" />
           <div class="prod-body">
-            <div style="font-size:12px;color:#ea580c;font-weight:700;">${p.store_name} ${isOpen ? "" : "(Closed)"}</div>
-            <div style="font-weight:700;">${p.title}</div>
-            <div style="font-weight:800;">৳${p.price}</div>
+            <div style="font-size:12px;color:#ea580c;font-weight:700;">${escapeHtml(p.store_name)} ${isOpen ? "" : "(Closed)"}</div>
+            <div style="font-weight:700;">${escapeHtml(p.title)}</div>
+            <div style="font-weight:800;">৳${escapeHtml(p.price)}</div>
             ${role === "customer"
               ? `
                 <button ${!isOpen ? "disabled" : ""} onclick="addToCart(${p.id})">${isOpen ? "কার্টে যোগ করুন" : "দোকান বন্ধ"}</button>
@@ -1161,9 +1176,9 @@
       rows.forEach(p => {
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td>${p.title}</td>
-          <td>${p.store_name}</td>
-          <td>৳${p.price}</td>
+          <td>${escapeHtml(p.title)}</td>
+          <td>${escapeHtml(p.store_name)}</td>
+          <td>৳${escapeHtml(p.price)}</td>
           <td><button class="danger" onclick="deleteProduct(${p.id})">ডিলিট</button></td>
         `;
         body.appendChild(tr);
@@ -1266,7 +1281,7 @@
         const row = document.createElement("div");
         row.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #e2e8f0;";
         row.innerHTML = `
-          <span><strong>${s.name}</strong> — ${s.is_open ? "Open" : "Closed"}</span>
+          <span><strong>${escapeHtml(s.name)}</strong> — ${s.is_open ? "Open" : "Closed"}</span>
           <button class="secondary" onclick="toggleShop(${s.id}, ${!s.is_open})">${s.is_open ? "Close করুন" : "Open করুন"}</button>
         `;
         wrap.appendChild(row);
@@ -1313,7 +1328,7 @@
         sumBox.textContent = "";
         return;
       }
-      box.innerHTML = state.cart.map(i => `<div>${i.title} (${i.store_name}) × ${i.qty} = ৳${i.price * i.qty}</div>`).join("");
+      box.innerHTML = state.cart.map(i => `<div>${escapeHtml(i.title)} (${escapeHtml(i.store_name)}) × ${i.qty} = ৳${i.price * i.qty}</div>`).join("");
       const stores = [...new Set(state.cart.map(i => i.store_name))];
       const rate = document.getElementById("deliveryZone").value === "outside" ? 120 : 60;
       const subtotal = state.cart.reduce((a, b) => a + b.price * b.qty, 0);
@@ -1397,7 +1412,7 @@
 
         renderCustomerOrders();
       } catch (err) {
-        body.innerHTML = `<tr><td colspan="5">অর্ডার লোড করা যায়নি: ${err.message || err}</td></tr>`;
+        body.innerHTML = `<tr><td colspan="5">অর্ডার লোড করা যায়নি: ${escapeHtml(err.message || err)}</td></tr>`;
       }
     }
 
@@ -1411,17 +1426,17 @@
       }
       const meta = STATUS_META[order.status] || STATUS_META.Pending;
       const itemsHtml = Array.isArray(order.items) && order.items.length
-        ? order.items.map(i => `${i.title} (${i.store_name}) × ${i.qty}`).join(", ")
-        : (order.stores || "-");
+        ? order.items.map(i => `${escapeHtml(i.title)} (${escapeHtml(i.store_name)}) × ${i.qty}`).join(", ")
+        : escapeHtml(order.stores || "-");
 
       box.classList.remove("hidden");
       box.innerHTML = `
         <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
-          <strong>অর্ডার ট্র্যাকার: ${order.order_code}</strong>
-          <span class="status-pill ${meta.cls}">${meta.label}</span>
+          <strong>অর্ডার ট্র্যাকার: ${escapeHtml(order.order_code)}</strong>
+          <span class="status-pill ${meta.cls}">${escapeHtml(meta.label)}</span>
         </div>
-        <div class="msg" style="margin-top:6px;">${meta.note}</div>
-        <div class="msg" style="margin-top:4px;">আইটেম: ${itemsHtml} | ডেলিভারি ঠিকানা: ${order.address || "-"} | মোট: ৳${order.total}</div>
+        <div class="msg" style="margin-top:6px;">${escapeHtml(meta.note)}</div>
+        <div class="msg" style="margin-top:4px;">আইটেম: ${itemsHtml} | ডেলিভারি ঠিকানা: ${escapeHtml(order.address || "-")} | মোট: ৳${escapeHtml(order.total)}</div>
       `;
     }
 
@@ -1461,10 +1476,10 @@
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td><strong>${o.order_code}</strong></td>
-          <td>${o.stores || "-"}</td>
-          <td>৳${o.total}</td>
-          <td><span class="status-pill ${meta.cls}">${meta.label}</span></td>
+          <td><strong>${escapeHtml(o.order_code)}</strong></td>
+          <td>${escapeHtml(o.stores || "-")}</td>
+          <td>৳${escapeHtml(o.total)}</td>
+          <td><span class="status-pill ${meta.cls}">${escapeHtml(meta.label)}</span></td>
           <td style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="secondary" onclick="trackOrderById(${o.id})">স্ট্যাটাস দেখুন</button>
             <a href="${waUrl}" target="_blank" rel="noopener" style="background:#16a34a;color:#fff;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;">WhatsApp</a>
@@ -1478,6 +1493,90 @@
       const inp = document.getElementById("adminOrderSearch");
       if (inp) inp.value = "";
       renderAdminOrders();
+    }
+
+    function buildOrderWaText(o) {
+      const mapLine = o.map_link ? `\nMap: ${o.map_link}` : "";
+      const raw =
+        `BD Bazaar অর্ডার: ${o.order_code || "-"}\n` +
+        `কাস্টমার: ${o.customer_name || "-"} (${o.phone || "-"})\n` +
+        `স্টোর: ${o.stores || "-"}\n` +
+        `মোট: ৳${o.total ?? "-"}\n` +
+        `স্ট্যাটাস: ${o.status || "Pending"}\n` +
+        `ঠিকানা: ${o.address || "-"}${mapLine}`;
+      return { raw, encoded: encodeURIComponent(raw) };
+    }
+
+    function viewAdminOrderDetails(orderId) {
+      const o = (state.adminOrders || []).find(item => String(item.id) === String(orderId));
+      const box = document.getElementById("adminOrderDetailsBox");
+      if (!o || !box) return;
+
+      state.selectedAdminOrderId = o.id;
+
+      const itemsHtml = Array.isArray(o.items) && o.items.length
+        ? o.items.map(i => {
+            const qty = Number(i.qty || 1);
+            const price = Number(i.price || 0);
+            return `${escapeHtml(i.title || "Item")} (${escapeHtml(i.store_name || o.stores || "-")}) × ${qty} = ৳${price * qty}`;
+          }).join("<br>")
+        : escapeHtml(o.stores || "-");
+
+      const { raw, encoded } = buildOrderWaText(o);
+      const adminWaUrl = `https://wa.me/88${normalizePhone(ADMIN_WHATSAPP)}?text=${encoded}`;
+      const mapHtml = o.map_link
+        ? `<a href="${escapeHtml(o.map_link)}" target="_blank" rel="noopener">${escapeHtml(o.map_link)}</a>`
+        : "নেই";
+
+      box.classList.remove("hidden");
+      box.dataset.copyText = raw;
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong>অর্ডার বিস্তারিত: ${escapeHtml(o.order_code || "-")}</strong>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="success" onclick="copyAdminOrderDetails()">Copy</button>
+            <button type="button" class="secondary" onclick="closeAdminOrderDetails()">বন্ধ করুন</button>
+          </div>
+        </div>
+        <div class="msg" style="margin-top:8px;">
+          <strong>কাস্টমার:</strong> ${escapeHtml(o.customer_name || "-")} (${escapeHtml(o.phone || "-")})<br>
+          <strong>স্টোর:</strong> ${escapeHtml(o.stores || "-")} | <strong>স্ট্যাটাস:</strong> ${escapeHtml(o.status || "Pending")}<br>
+          <strong>ঠিকানা:</strong> ${escapeHtml(o.address || "-")}<br>
+          <strong>Google Map:</strong> ${mapHtml}<br>
+          <strong>সাবটোটাল:</strong> ৳${escapeHtml(o.subtotal ?? "-")} |
+          <strong>ডেলিভারি:</strong> ৳${escapeHtml(o.delivery_charge ?? "-")} |
+          <strong>মোট:</strong> ৳${escapeHtml(o.total ?? "-")}
+        </div>
+        <div class="msg" style="margin-top:8px;">
+          <strong>আইটেমসমূহ:</strong><br>${itemsHtml}
+        </div>
+        <div style="margin-top:10px;">
+          <a href="${adminWaUrl}" target="_blank" rel="noopener" style="display:inline-block;background:#16a34a;color:#fff;padding:7px 12px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;">Map সহ WhatsApp-এ পাঠান</a>
+        </div>
+      `;
+      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function closeAdminOrderDetails() {
+      state.selectedAdminOrderId = null;
+      const box = document.getElementById("adminOrderDetailsBox");
+      if (box) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        box.dataset.copyText = "";
+      }
+    }
+
+    async function copyAdminOrderDetails() {
+      const box = document.getElementById("adminOrderDetailsBox");
+      const text = box?.dataset?.copyText || "";
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        alert("অর্ডার বিস্তারিত কপি হয়েছে।");
+      } catch {
+        alert("কপি করা যায়নি, ম্যানুয়ালি সিলেক্ট করুন।");
+      }
     }
 
     async function loadOrders() {
@@ -1498,6 +1597,11 @@
       });
 
       renderAdminOrders();
+      if (state.selectedAdminOrderId != null) {
+        const stillExists = state.adminOrders.some(o => String(o.id) === String(state.selectedAdminOrderId));
+        if (stillExists) viewAdminOrderDetails(state.selectedAdminOrderId);
+        else closeAdminOrderDetails();
+      }
     }
 
     function renderAdminOrders() {
@@ -1522,21 +1626,20 @@
       }
 
       rows.forEach(o => {
-        const waText = encodeURIComponent(
-          `BD Bazaar অর্ডার: ${o.order_code}\nকাস্টমার: ${o.customer_name} (${o.phone})\nস্টোর: ${o.stores}\nমোট: ৳${o.total}\nস্ট্যাটাস: ${o.status}\nঠিকানা: ${o.address}`
-        );
-        const adminWaUrl = `https://wa.me/88${normalizePhone(ADMIN_WHATSAPP)}?text=${waText}`;
+        const { encoded } = buildOrderWaText(o);
+        const adminWaUrl = `https://wa.me/88${normalizePhone(ADMIN_WHATSAPP)}?text=${encoded}`;
         const custPhone = normalizePhone(o.phone);
-        const custWaUrl = custPhone.length >= 10 ? `https://wa.me/88${custPhone}?text=${waText}` : "";
+        const custWaUrl = custPhone.length >= 10 ? `https://wa.me/88${custPhone}?text=${encoded}` : "";
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td><strong>${o.order_code}</strong></td>
-          <td>${o.customer_name} (${o.phone})</td>
-          <td>${o.stores}</td>
-          <td>৳${o.total}</td>
-          <td>${o.status}</td>
+          <td><strong>${escapeHtml(o.order_code)}</strong></td>
+          <td>${escapeHtml(o.customer_name)} (${escapeHtml(o.phone)})</td>
+          <td>${escapeHtml(o.stores)}</td>
+          <td>৳${escapeHtml(o.total)}</td>
+          <td>${escapeHtml(o.status)}</td>
           <td style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <button type="button" class="secondary" onclick="viewAdminOrderDetails('${escapeHtml(o.id)}')">Details</button>
             <select onchange="updateOrderStatus(${o.id}, this.value)">
               <option ${o.status === "Pending" ? "selected" : ""}>Pending</option>
               <option ${o.status === "Confirmed" ? "selected" : ""}>Confirmed</option>
