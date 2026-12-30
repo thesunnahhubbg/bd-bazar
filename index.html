@@ -49,17 +49,31 @@
     .tab-label { font-size: 12px; font-weight: 700; color: var(--muted); margin: 8px 0 6px; text-transform: uppercase; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; min-width: 0; }
     .form-grid input, .form-grid select, .form-grid textarea, .form-grid button { width: 100%; min-width: 0; }
-    .pass-wrap { position: relative; display: flex; align-items: center; width: 100%; min-width: 0; }
-    .pass-wrap input { width: 100%; padding-right: 42px; }
+    .pass-wrap {
+      position: relative;
+      display: block;
+      width: 100%;
+      min-width: 0;
+    }
+    .form-grid .pass-wrap input,
+    .pass-wrap input {
+      width: 100% !important;
+      padding-right: 44px !important;
+    }
     .pass-toggle {
       position: absolute;
-      right: 6px;
+      top: 50%;
+      right: 8px;
+      transform: translateY(-50%);
+      width: auto !important;
+      min-height: 0 !important;
       background: transparent;
       color: var(--muted);
       border: none;
-      padding: 4px 8px;
-      font-size: 13px;
+      padding: 4px 6px;
+      font-size: 14px;
       line-height: 1;
+      z-index: 2;
     }
     .msg { font-size: 13px; color: var(--muted); margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
     .alert-inline { font-size: 13px; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; padding: 8px 10px; border-radius: 8px; margin-top: 8px; }
