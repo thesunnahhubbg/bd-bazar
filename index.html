@@ -880,8 +880,17 @@
       const { data, error } = await sb.functions.invoke("block-customer-auth", {
         body: { userId, blocked: nextBlocked }
       });
+
+      let detail = data?.error || error?.message || "Unknown error";
+      if (error?.context && typeof error.context.json === "function") {
+        try {
+          const body = await error.context.json();
+          if (body?.error) detail = body.error;
+        } catch (_) {}
+      }
+
       if (error || data?.error) {
-        return alert("Auth ব্লক/আনব্লক এরর: " + (data?.error || error?.message || "Unknown error"));
+        return alert("Auth ব্লক/আনব্লক এরর: " + detail);
       }
       await loadApprovalUsers();
       alert(nextBlocked ? "কাস্টমারের Auth অ্যাকাউন্ট ব্যান ও ব্লক করা হয়েছে।" : "কাস্টমার আনব্লক করা হয়েছে; আগের আইডি-পাসওয়ার্ডে লগইন চালু হয়েছে।");
