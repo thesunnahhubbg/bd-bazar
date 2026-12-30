@@ -38,6 +38,7 @@
     .form-grid input, .form-grid select, .form-grid textarea, .form-grid button { width: 100%; }
     .msg { font-size: 13px; color: var(--muted); margin-top: 8px; white-space: pre-wrap; }
     .notice-warn { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; padding: 12px; border-radius: 10px; margin-bottom: 14px; }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
     .status-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
@@ -54,10 +55,13 @@
       .controls { width: 100%; }
       .controls input, .controls select { flex: 1 1 140px; width: auto; }
       .badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .card { padding: 12px; overflow-x: auto; }
+      .card { padding: 12px; overflow-x: visible; }
       .form-grid { grid-template-columns: 1fr; }
-      table { min-width: 600px; }
-      th, td { white-space: nowrap; }
+      table { min-width: 540px; }
+      th, td { white-space: nowrap; padding: 7px 8px; }
+      #ordersBody td { padding: 6px 8px; font-size: 12px; vertical-align: middle; }
+      #ordersBody td:last-child { white-space: normal; min-width: 165px; }
+      #ordersBody button, #ordersBody select, #ordersBody a { padding: 5px 8px !important; font-size: 11px !important; }
     }
   </style>
 </head>
@@ -175,7 +179,7 @@
 
       <div id="approvalSection" class="hidden" style="margin-bottom:18px;">
         <h4 id="approvalTitle">অ্যাকাউন্ট অনুমোদন (Approval)</h4>
-        <div style="overflow:auto;">
+        <div class="table-wrap">
           <table>
             <thead>
               <tr><th>নাম</th><th>ফোন</th><th>Role</th><th>স্ট্যাটাস</th><th>অ্যাকশন</th></tr>
@@ -187,7 +191,7 @@
 
       <div id="customerDirectorySection" class="hidden" style="margin-bottom:18px;">
         <h4>রেজিস্টার্ড কাস্টমার তালিকা (Main Admin)</h4>
-        <div style="overflow:auto;">
+        <div class="table-wrap">
           <table>
             <thead>
               <tr><th>নাম</th><th>ফোন</th><th>ইমেইল / আইডি</th><th>এলাকা</th><th>স্ট্যাটাস</th></tr>
@@ -236,7 +240,7 @@
 
       <div style="margin-bottom:16px;">
         <h4>আমার / কন্ট্রোলযোগ্য প্রোডাক্ট তালিকা</h4>
-        <div style="overflow:auto;">
+        <div class="table-wrap">
           <table>
             <thead>
               <tr><th>প্রোডাক্ট</th><th>স্টোর</th><th>দাম</th><th>অ্যাকশন</th></tr>
@@ -258,7 +262,7 @@
 
         <div id="adminOrderDetailsBox" class="tracker-box hidden"></div>
 
-        <div style="overflow:auto;">
+        <div class="table-wrap">
           <table>
             <thead>
               <tr><th>কোড</th><th>কাস্টমার</th><th>স্টোর</th><th>মোট</th><th>স্ট্যাটাস</th><th>অ্যাকশন</th></tr>
@@ -304,7 +308,7 @@
 
       <div id="orderTrackerDetail" class="tracker-box hidden"></div>
 
-      <div style="overflow:auto;">
+      <div class="table-wrap">
         <table>
           <thead>
             <tr><th>কোড</th><th>স্টোর</th><th>মোট</th><th>বর্তমান অবস্থা</th><th>অ্যাকশন</th></tr>
@@ -1096,7 +1100,7 @@
         const custPhone = normalizePhone(o.phone);
         const custWaUrl = custPhone.length >= 10 ? `https://wa.me/88${custPhone}?text=${encoded}` : "";
         const tr = document.createElement("tr");
-        tr.innerHTML = `<td><strong>${escapeHtml(o.order_code)}</strong></td><td>${escapeHtml(o.customer_name)} (${escapeHtml(o.phone)})</td><td>${escapeHtml(o.stores)}</td><td>৳${escapeHtml(o.total)}</td><td>${escapeHtml(o.status)}</td><td style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;"><button type="button" class="secondary" onclick="viewAdminOrderDetails('${escapeHtml(o.id)}')">Details</button><select onchange="updateOrderStatus(${o.id}, this.value)"><option ${o.status === "Pending" ? "selected" : ""}>Pending</option><option ${o.status === "Confirmed" ? "selected" : ""}>Confirmed</option><option ${o.status === "Delivered" ? "selected" : ""}>Delivered</option><option ${o.status === "Cancelled" ? "selected" : ""}>Cancelled</option></select><a href="${adminWaUrl}" target="_blank" rel="noopener" style="background:#16a34a;color:#fff;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;">Admin WA</a>${custWaUrl ? `<a href="${custWaUrl}" target="_blank" rel="noopener" style="background:#0f766e;color:#fff;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;">Customer WA</a>` : ""}</td>`;
+        tr.innerHTML = `<td><strong>${escapeHtml(o.order_code)}</strong></td><td>${escapeHtml(o.customer_name)} (${escapeHtml(o.phone)})</td><td>${escapeHtml(o.stores)}</td><td>৳${escapeHtml(o.total)}</td><td>${escapeHtml(o.status)}</td><td style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;"><button type="button" class="secondary" onclick="viewAdminOrderDetails('${escapeHtml(o.id)}')">Details</button><select onchange="updateOrderStatus(${o.id}, this.value)"><option ${o.status === "Pending" ? "selected" : ""}>Pending</option><option ${o.status === "Confirmed" ? "selected" : ""}>Confirmed</option><option ${o.status === "Delivered" ? "selected" : ""}>Delivered</option><option ${o.status === "Cancelled" ? "selected" : ""}>Cancelled</option></select><a href="${adminWaUrl}" target="_blank" rel="noopener" style="background:#16a34a;color:#fff;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;">Admin WA</a>${custWaUrl ? `<a href="${custWaUrl}" target="_blank" rel="noopener" style="background:#0f766e;color:#fff;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;">Customer WA</a>` : ""}</td>`;
         body.appendChild(tr);
       });
     }
