@@ -84,7 +84,7 @@
     .table-wrap { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
-    #managedProductsBody td:first-child { white-space: normal; min-width: 190px; }
+    #managedProductsBody td:first-child { white-space: normal; min-width: 160px; overflow-wrap: anywhere; }
     .status-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
     .st-pending { background: #fef3c7; color: #92400e; }
     .st-confirmed { background: #dbeafe; color: #1d4ed8; }
@@ -106,9 +106,9 @@
       .order-search-bar input { flex: 1 1 100%; max-width: 100% !important; }
       .scroll-hint { display: block; }
       .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-      .table-wrap table { width: max-content; min-width: 100%; }
+      .table-wrap table { width: 100%; min-width: 520px; }
       th, td { white-space: nowrap; padding: 7px 8px; }
-      #managedProductsBody td:first-child { white-space: normal; min-width: 185px; max-width: 260px; }
+      #managedProductsBody td:first-child { white-space: normal; min-width: 140px; max-width: 220px; overflow-wrap: anywhere; }
       #ordersBody td { padding: 6px 8px; font-size: 12px; vertical-align: middle; }
       #ordersBody td:last-child { white-space: normal; min-width: 165px; }
       #ordersBody button, #ordersBody select, #ordersBody a { padding: 5px 8px !important; font-size: 11px !important; }
