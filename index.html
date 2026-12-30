@@ -8,7 +8,7 @@
   <style>
     :root { --primary: #ea580c; --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    html, body { margin: 0; background: var(--bg); color: var(--text); max-width: 100%; overflow-x: hidden; }
+    html, body { margin: 0; background: var(--bg); color: var(--text); max-width: 100%; overflow-x: clip; }
     header { background: var(--primary); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 20; width: 100%; left: 0; right: 0; }
     .hdr-row { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; width: 100%; }
     .brand { font-size: 20px; font-weight: 800; }
@@ -21,8 +21,8 @@
     button.danger { background: #dc2626; color: #fff; }
     button.success { background: #16a34a; color: #fff; }
     .badge { background: rgba(255,255,255,0.2); padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-    main { max-width: 1100px; margin: 18px auto; padding: 0 14px 60px; display: grid; gap: 18px; width: 100%; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; max-width: 100%; }
+    main { max-width: 1100px; margin: 18px auto; padding: 0 14px 60px; display: grid; gap: 18px; width: 100%; min-width: 0; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; max-width: 100%; min-width: 0; overflow-x: clip; }
     .view-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
     .store-pills { display: flex; flex-wrap: wrap; gap: 8px; }
     .pill { background: #fff7ed; color: var(--primary); border: 1px solid #fdba74; padding: 6px 12px; border-radius: 999px; font-size: 13px; cursor: pointer; }
@@ -34,11 +34,11 @@
     .prod-desc { font-size: 12px; color: var(--muted); line-height: 1.45; white-space: pre-wrap; }
     .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
     .tab-label { font-size: 12px; font-weight: 700; color: var(--muted); margin: 8px 0 6px; text-transform: uppercase; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
-    .form-grid input, .form-grid select, .form-grid textarea, .form-grid button { width: 100%; }
-    .msg { font-size: 13px; color: var(--muted); margin-top: 8px; white-space: pre-wrap; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; min-width: 0; }
+    .form-grid input, .form-grid select, .form-grid textarea, .form-grid button { width: 100%; min-width: 0; }
+    .msg { font-size: 13px; color: var(--muted); margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
     .notice-warn { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; padding: 12px; border-radius: 10px; margin-bottom: 14px; }
-    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 8px; }
+    .table-wrap { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
     .status-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
@@ -50,14 +50,16 @@
     .hidden { display: none !important; }
 
     @media (max-width: 640px) {
+      html, body { overflow-x: clip; }
       header { position: static; padding: 10px 12px; }
       .hdr-row { flex-direction: column; align-items: stretch; gap: 8px; }
       .controls { width: 100%; }
       .controls input, .controls select { flex: 1 1 140px; width: auto; }
       .badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .card { padding: 12px; overflow-x: visible; }
-      .form-grid { grid-template-columns: 1fr; }
-      table { min-width: 540px; }
+      .card { padding: 12px; overflow-x: clip; }
+      .form-grid { grid-template-columns: minmax(0, 1fr); }
+      .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .table-wrap table { width: max-content; min-width: 100%; }
       th, td { white-space: nowrap; padding: 7px 8px; }
       #ordersBody td { padding: 6px 8px; font-size: 12px; vertical-align: middle; }
       #ordersBody td:last-child { white-space: normal; min-width: 165px; }
@@ -253,8 +255,8 @@
       <div>
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
           <h4 style="margin:0;">অর্ডার ম্যানেজমেন্ট</h4>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <input id="adminOrderSearch" autocomplete="off" placeholder="Tracking ID / ফোন / নাম দিয়ে খুঁজুন..." oninput="renderAdminOrders()" style="max-width:260px;" />
+          <div style="display:flex;gap:8px;flex-wrap:wrap;max-width:100%;">
+            <input id="adminOrderSearch" autocomplete="off" placeholder="Tracking ID / ফোন / নাম দিয়ে খুঁজুন..." oninput="renderAdminOrders()" style="max-width:260px;min-width:0;flex:1 1 180px;" />
             <button type="button" class="secondary" onclick="clearAdminOrderSearch()">ক্লিয়ার</button>
             <button type="button" class="secondary" onclick="loadOrders()">রিফ্রেশ</button>
           </div>
@@ -300,8 +302,8 @@
     <section id="myOrdersSection" class="card hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <h3 style="margin:0;">আমার অর্ডারসমূহ (Order Status Check)</h3>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <input id="trackCodeInput" placeholder="অর্ডার কোড (যেমন: BDB-123456)" style="max-width:220px;" oninput="renderCustomerOrders()" />
+        <div style="display:flex;gap:8px;flex-wrap:wrap;max-width:100%;">
+          <input id="trackCodeInput" placeholder="অর্ডার কোড (যেমন: BDB-123456)" style="max-width:220px;min-width:0;flex:1 1 160px;" oninput="renderCustomerOrders()" />
           <button type="button" class="secondary" onclick="loadCustomerOrders()">রিফ্রেশ</button>
         </div>
       </div>
