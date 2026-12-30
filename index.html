@@ -90,6 +90,7 @@
     .managed-table th:nth-child(2), .managed-table td:nth-child(2) { width: 25%; }
     .managed-table th:nth-child(3), .managed-table td:nth-child(3) { width: 16%; }
     .managed-table th:nth-child(4), .managed-table td:nth-child(4) { width: 21%; }
+    .order-mobile-summary { display: none; margin-bottom: 6px; font-size: 12px; color: var(--text); line-height: 1.45; }
     .status-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
     .st-pending { background: #fef3c7; color: #92400e; }
     .st-confirmed { background: #dbeafe; color: #1d4ed8; }
@@ -115,8 +116,13 @@
       th, td { white-space: nowrap; padding: 7px 8px; }
       .managed-table th, .managed-table td { padding: 7px 6px; font-size: 12px; }
       .managed-table button { padding: 5px 7px; font-size: 11px; width: 100%; }
+      .orders-table thead { display: none; }
+      .orders-table, .orders-table tbody, .orders-table tr, .orders-table td { display: block; width: 100%; }
+      .orders-table tr { border-bottom: 2px solid var(--border); padding: 8px; }
+      .orders-table td:not(:last-child) { display: none; }
+      .order-mobile-summary { display: block; }
       #ordersBody td { padding: 6px 8px; font-size: 12px; vertical-align: middle; }
-      #ordersBody td:last-child { white-space: normal; min-width: 165px; }
+      #ordersBody td:last-child { white-space: normal; min-width: 0; }
       #ordersBody button, #ordersBody select, #ordersBody a { padding: 5px 8px !important; font-size: 11px !important; }
     }
   </style>
@@ -303,7 +309,7 @@
           <input id="prodTitle" autocomplete="off" placeholder="প্রোডাক্টের নাম" />
           <input id="prodPrice" type="number" placeholder="দাম (BDT)" />
           <input id="prodImgFile" type="file" accept="image/*" />
-          <textarea id="prodDesc" autocomplete="off" placeholder="প্রোডাক্টের বিস্তারিত বিবরণ (সাইজ, কালার, মেটেরিয়াল, ওয়ারেন্টি ইত্যাদি)" style="grid-column:1/-1;"></textarea>
+          <textarea id="prodDesc" autocomplete="off" placeholder="প্রোডাক্টের বিস্তারিত বিবরণ (সাইজ, কালার, মেটেরিয়াল, ওয়ারেন্টি ইত্যাদি)" style="grid-column:1/-1;margin-bottom:6px;"></textarea>
           <button onclick="addProduct()">প্রোডাক্ট যোগ করুন</button>
         </div>
       </div>
@@ -333,14 +339,13 @@
         <div id="adminOrderDetailsBox" class="tracker-box hidden"></div>
 
         <div class="table-wrap">
-          <table>
+          <table class="orders-table">
             <thead>
               <tr><th>কোড</th><th>কাস্টমার</th><th>স্টোর</th><th>মোট</th><th>স্ট্যাটাস</th><th>অ্যাকশন</th></tr>
             </thead>
             <tbody id="ordersBody"></tbody>
           </table>
         </div>
-        <div class="scroll-hint">← ডানে স্ক্রল করে বাকি কলাম দেখুন →</div>
       </div>
     </section>
 
@@ -1309,7 +1314,23 @@
         const custPhone = normalizePhone(o.phone);
         const custWaUrl = custPhone.length >= 10 ? `https://wa.me/88${custPhone}?text=${encoded}` : "";
         const tr = document.createElement("tr");
-        tr.innerHTML = `<td><strong>${escapeHtml(o.order_code)}</strong></td><td>${escapeHtml(o.customer_name)} (${escapeHtml(o.phone)})</td><td>${escapeHtml(o.stores)}</td><td>৳${escapeHtml(o.total)}</td><td>${escapeHtml(o.status)}</td><td style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;"><button type="button" class="secondary" onclick="viewAdminOrderDetails('${escapeHtml(o.id)}')">Details</button><select onchange="updateOrderStatus(${o.id}, this.value)"><option ${o.status === "Pending" ? "selected" : ""}>Pending</option><option ${o.status === "Confirmed" ? "selected" : ""}>Confirmed</option><option ${o.status === "Delivered" ? "selected" : ""}>Delivered</option><option ${o.status === "Cancelled" ? "selected" : ""}>Cancelled</option></select><a href="${adminWaUrl}" target="_blank" rel="noopener noreferrer" style="background:#16a34a;color:#fff;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;">Admin WA</a>${custWaUrl ? `<a href="${custWaUrl}" target="_blank" rel="noopener noreferrer" style="background:#0f766e;color:#fff;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;">Customer WA</a>` : ""}</td>`;
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(o.order_code)}</strong></td>
+          <td>${escapeHtml(o.customer_name)} (${escapeHtml(o.phone)})</td>
+          <td>${escapeHtml(o.stores)}</td>
+          <td>৳${escapeHtml(o.total)}</td>
+          <td>${escapeHtml(o.status)}</td>
+          <td style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
+            <div class="order-mobile-summary">
+              <strong>${escapeHtml(o.order_code)}</strong> • ${escapeHtml(o.customer_name)} (${escapeHtml(o.phone)})<br>
+              ${escapeHtml(o.stores)} • <strong>৳${escapeHtml(o.total)}</strong> • <span class="status-pill ${escapeHtml((STATUS_META[o.status] || STATUS_META.Pending).cls)}">${escapeHtml(o.status)}</span>
+            </div>
+            <button type="button" class="secondary" onclick="viewAdminOrderDetails('${escapeHtml(o.id)}')">Details</button>
+            <select onchange="updateOrderStatus(${o.id}, this.value)"><option ${o.status === "Pending" ? "selected" : ""}>Pending</option><option ${o.status === "Confirmed" ? "selected" : ""}>Confirmed</option><option ${o.status === "Delivered" ? "selected" : ""}>Delivered</option><option ${o.status === "Cancelled" ? "selected" : ""}>Cancelled</option></select>
+            <a href="${adminWaUrl}" target="_blank" rel="noopener noreferrer" style="background:#16a34a;color:#fff;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;">Admin WA</a>
+            ${custWaUrl ? `<a href="${custWaUrl}" target="_blank" rel="noopener noreferrer" style="background:#0f766e;color:#fff;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;">Customer WA</a>` : ""}
+          </td>
+        `;
         body.appendChild(tr);
       });
     }
