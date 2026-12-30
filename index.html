@@ -84,7 +84,12 @@
     .table-wrap { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
-    #managedProductsBody td:first-child { white-space: normal; min-width: 160px; overflow-wrap: anywhere; }
+    .managed-table { width: 100% !important; min-width: 0 !important; table-layout: fixed; }
+    .managed-table th, .managed-table td { white-space: normal !important; overflow-wrap: anywhere; vertical-align: middle; }
+    .managed-table th:nth-child(1), .managed-table td:nth-child(1) { width: 38%; }
+    .managed-table th:nth-child(2), .managed-table td:nth-child(2) { width: 25%; }
+    .managed-table th:nth-child(3), .managed-table td:nth-child(3) { width: 16%; }
+    .managed-table th:nth-child(4), .managed-table td:nth-child(4) { width: 21%; }
     .status-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
     .st-pending { background: #fef3c7; color: #92400e; }
     .st-confirmed { background: #dbeafe; color: #1d4ed8; }
@@ -106,9 +111,10 @@
       .order-search-bar input { flex: 1 1 100%; max-width: 100% !important; }
       .scroll-hint { display: block; }
       .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-      .table-wrap table { width: 100%; min-width: 520px; }
+      .table-wrap table:not(.managed-table) { width: max-content; min-width: 100%; }
       th, td { white-space: nowrap; padding: 7px 8px; }
-      #managedProductsBody td:first-child { white-space: normal; min-width: 140px; max-width: 220px; overflow-wrap: anywhere; }
+      .managed-table th, .managed-table td { padding: 7px 6px; font-size: 12px; }
+      .managed-table button { padding: 5px 7px; font-size: 11px; width: 100%; }
       #ordersBody td { padding: 6px 8px; font-size: 12px; vertical-align: middle; }
       #ordersBody td:last-child { white-space: normal; min-width: 165px; }
       #ordersBody button, #ordersBody select, #ordersBody a { padding: 5px 8px !important; font-size: 11px !important; }
@@ -304,15 +310,14 @@
 
       <div style="margin-bottom:16px;">
         <h4>আমার / কন্ট্রোলযোগ্য প্রোডাক্ট তালিকা</h4>
-        <div class="table-wrap">
-          <table>
+        <div class="table-wrap" style="overflow-x:hidden;">
+          <table class="managed-table">
             <thead>
               <tr><th>প্রোডাক্ট ও বিবরণ</th><th>স্টোর</th><th>দাম</th><th>অ্যাকশন</th></tr>
             </thead>
             <tbody id="managedProductsBody"></tbody>
           </table>
         </div>
-        <div class="scroll-hint">← ডানে স্ক্রল করে বাকি কলাম দেখুন →</div>
       </div>
 
       <div>
