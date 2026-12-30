@@ -32,11 +32,15 @@
     .prod img { width: 100%; height: 150px; object-fit: cover; background: #f1f5f9; }
     .prod-body { padding: 12px; display: grid; gap: 6px; flex: 1; }
     .prod-desc { font-size: 12px; color: var(--muted); line-height: 1.45; white-space: pre-wrap; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .tabs button { width: 100%; min-width: 0; padding: 9px 8px; font-size: 13px; }
     .tab-label { font-size: 12px; font-weight: 700; color: var(--muted); margin: 8px 0 6px; text-transform: uppercase; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; min-width: 0; }
     .form-grid input, .form-grid select, .form-grid textarea, .form-grid button { width: 100%; min-width: 0; }
     .msg { font-size: 13px; color: var(--muted); margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .scroll-hint { display: none; font-size: 11px; color: var(--muted); margin-top: 5px; text-align: center; }
+    .order-search-bar { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; }
+    .order-search-bar input { flex: 1 1 220px; min-width: 0; }
     .notice-warn { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; padding: 12px; border-radius: 10px; margin-bottom: 14px; }
     .table-wrap { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -54,10 +58,14 @@
       header { position: static; padding: 10px 12px; }
       .hdr-row { flex-direction: column; align-items: stretch; gap: 8px; }
       .controls { width: 100%; }
-      .controls input, .controls select { flex: 1 1 140px; width: auto; }
+      .controls input { flex: 1 1 165px; width: auto; font-size: 13px; }
+      .controls select { flex: 0 1 115px; width: auto; font-size: 13px; }
       .badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .tabs button { padding: 8px 6px; font-size: 12px; }
       .card { padding: 12px; overflow-x: clip; }
       .form-grid { grid-template-columns: minmax(0, 1fr); }
+      .order-search-bar input { flex: 1 1 100%; max-width: 100% !important; }
+      .scroll-hint { display: block; }
       .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
       .table-wrap table { width: max-content; min-width: 100%; }
       th, td { white-space: nowrap; padding: 7px 8px; }
@@ -72,7 +80,7 @@
     <div class="hdr-row">
       <div class="brand">BD Bazaar</div>
       <div class="controls">
-        <input id="searchInput" name="search" autocomplete="off" placeholder="প্রোডাক্ট বা স্টোর খুঁজুন..." oninput="renderProducts()" />
+        <input id="searchInput" name="search" autocomplete="off" placeholder="খুঁজুন..." oninput="renderProducts()" />
         <select id="storeFilter" onchange="onStoreFilterChange()">
           <option value="ALL">সব স্টোর</option>
         </select>
@@ -97,8 +105,7 @@
 
     <section id="guestCatalogNotice" class="card">
       <h3 style="margin-top:0;">BD Bazaar-এ স্বাগতম</h3>
-      <p class="msg">Customer, Shop Owner অথবা Admin—যার যার আলাদা অ্যাকাউন্ট দিয়ে লগইন করুন।</p>
-      <button onclick="openAuthDrawer()">লগইন / রেজিস্টার করুন</button>
+      <p class="msg" style="margin-bottom:0;">Customer, Shop Owner অথবা Admin—যার যার আলাদা অ্যাকাউন্ট দিয়ে নিচের ফর্ম থেকে লগইন বা রেজিস্টার করুন।</p>
     </section>
 
     <section id="catalogSection" class="card hidden">
@@ -189,6 +196,7 @@
             <tbody id="approvalBody"></tbody>
           </table>
         </div>
+        <div class="scroll-hint">← ডানে স্ক্রল করে বাকি কলাম দেখুন →</div>
       </div>
 
       <div id="customerDirectorySection" class="hidden" style="margin-bottom:18px;">
@@ -201,6 +209,7 @@
             <tbody id="customersBody"></tbody>
           </table>
         </div>
+        <div class="scroll-hint">← ডানে স্ক্রল করে বাকি কলাম দেখুন →</div>
       </div>
 
       <div id="tempPasswordResetSection" class="hidden" style="margin-bottom:18px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#fff7ed;">
@@ -250,13 +259,14 @@
             <tbody id="managedProductsBody"></tbody>
           </table>
         </div>
+        <div class="scroll-hint">← ডানে স্ক্রল করে বাকি কলাম দেখুন →</div>
       </div>
 
       <div>
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
           <h4 style="margin:0;">অর্ডার ম্যানেজমেন্ট</h4>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;max-width:100%;">
-            <input id="adminOrderSearch" autocomplete="off" placeholder="Tracking ID / ফোন / নাম দিয়ে খুঁজুন..." oninput="renderAdminOrders()" style="max-width:260px;min-width:0;flex:1 1 180px;" />
+          <div class="order-search-bar">
+            <input id="adminOrderSearch" autocomplete="off" placeholder="Tracking ID / ফোন / নাম দিয়ে খুঁজুন..." oninput="renderAdminOrders()" />
             <button type="button" class="secondary" onclick="clearAdminOrderSearch()">ক্লিয়ার</button>
             <button type="button" class="secondary" onclick="loadOrders()">রিফ্রেশ</button>
           </div>
@@ -272,6 +282,7 @@
             <tbody id="ordersBody"></tbody>
           </table>
         </div>
+        <div class="scroll-hint">← ডানে স্ক্রল করে বাকি কলাম দেখুন →</div>
       </div>
     </section>
 
@@ -302,8 +313,8 @@
     <section id="myOrdersSection" class="card hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <h3 style="margin:0;">আমার অর্ডারসমূহ (Order Status Check)</h3>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;max-width:100%;">
-          <input id="trackCodeInput" placeholder="অর্ডার কোড (যেমন: BDB-123456)" style="max-width:220px;min-width:0;flex:1 1 160px;" oninput="renderCustomerOrders()" />
+        <div class="order-search-bar">
+          <input id="trackCodeInput" placeholder="অর্ডার কোড (যেমন: BDB-123456)" oninput="renderCustomerOrders()" />
           <button type="button" class="secondary" onclick="loadCustomerOrders()">রিফ্রেশ</button>
         </div>
       </div>
@@ -318,6 +329,7 @@
           <tbody id="myOrdersBody"></tbody>
         </table>
       </div>
+      <div class="scroll-hint">← ডানে স্ক্রল করে বাকি কলাম দেখুন →</div>
     </section>
   </main>
 
