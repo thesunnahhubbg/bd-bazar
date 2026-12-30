@@ -87,6 +87,8 @@
       .scroll-hint { display: block; }
       .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
       .table-wrap table:not(.managed-table):not(.orders-table) { width: max-content; min-width: 100%; }
+      #customerDirectorySection table { min-width: 560px; }
+      #customerDirectorySection th, #customerDirectorySection td { white-space: nowrap; font-size: 12px; padding: 6px 8px; }
       th, td { white-space: nowrap; padding: 7px 8px; }
       .managed-table th, .managed-table td { padding: 7px 6px; font-size: 12px; }
       .managed-table button { padding: 5px 7px; font-size: 11px; width: 100%; }
@@ -245,7 +247,7 @@
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>নাম</th><th>ফোন</th><th>ইমেইল / আইডি</th><th>এলাকা</th><th>স্ট্যাটাস</th></tr>
+              <tr><th>নাম</th><th>ফোন</th><th>ইমেইল / আইডি</th><th>এলাকা</th><th>স্ট্যাটাস</th><th>অ্যাকশন</th></tr>
             </thead>
             <tbody id="customersBody"></tbody>
           </table>
@@ -411,9 +413,12 @@
       const emailMatch = (state.user?.email || "").toLowerCase() === MAIN_ADMIN_EMAIL.toLowerCase();
       return Boolean(state.profile?.is_super_admin) || emailMatch;
     }
+    function isCustomerBlocked() {
+      return currentRole() === "customer" && state.profile?.is_approved === false;
+    }
     function isRoleApproved() {
       const role = currentRole();
-      if (role === "customer") return true;
+      if (role === "customer") return !isCustomerBlocked();
       if (isMainAdmin()) return true;
       return Boolean(state.profile?.is_approved);
     }
@@ -595,7 +600,10 @@
         if (error) {
           state.authChecking = false; state.failedLoginCount += 1;
           const roleLabel = ROLE_LABELS[expectedRole] || expectedRole;
-          const msg = `লগইন ব্যর্থ হয়েছে। আপনি ${roleLabel} সিলেক্ট করেছেন—এই অ্যাকাউন্টের জন্য সঠিক Role, মোবাইল নম্বর/ইমেইল ও পাসওয়ার্ড দিন।`;
+          const isBanned = String(error.message || "").toLowerCase().includes("ban");
+          const msg = isBanned
+            ? "এই অ্যাকাউন্টটি ব্লক/ব্যান করা হয়েছে। এই আইডি-পাসওয়ার্ড দিয়ে লগইন করা যাবে না।"
+            : `লগইন ব্যর্থ হয়েছে। আপনি ${roleLabel} সিলেক্ট করেছেন—এই অ্যাকাউন্টের জন্য সঠিক Role, মোবাইল নম্বর/ইমেইল ও পাসওয়ার্ড দিন।`;
           setAuthFeedback(msg);
           if (state.failedLoginCount >= 2) startLoginCooldown(3);
           updateAuthUI(); return alert(msg);
@@ -618,6 +626,16 @@
           const msg = `ভুল Role সিলেক্ট করা হয়েছে! এই অ্যাকাউন্টটি ${actualLabel} হিসেবে রেজিস্টার করা, তাই ${expectedLabel} অপশন দিয়ে লগইন করা যাবে না। "${actualLabel} Login" সিলেক্ট করে লগইন করুন।`;
           setAuthFeedback(msg);
           if (state.failedLoginCount >= 2) startLoginCooldown(3);
+          updateAuthUI(); return alert(msg);
+        }
+
+        if (actualRole === "customer" && profileData?.is_approved === false) {
+          state.roleMismatchLock = true;
+          if (ordersChannel) { await sb.removeChannel(ordersChannel); ordersChannel = null; }
+          await sb.auth.signOut();
+          state.user = null; state.profile = null; state.authChecking = false;
+          const msg = "আপনার Customer অ্যাকাউন্টটি ব্লক করা হয়েছে। বিস্তারিত জানতে Admin-এর সাথে যোগাযোগ করুন।";
+          setAuthFeedback(msg);
           updateAuthUI(); return alert(msg);
         }
 
@@ -680,9 +698,20 @@
         state.profile = (!error && data) ? data : (prevProfile?.id === state.user.id ? prevProfile : {
           id: state.user.id, role: state.user.user_metadata?.role || fallbackRole || "customer",
           full_name: state.user.user_metadata?.full_name || state.user.email, phone: state.user.user_metadata?.phone || "",
-          shop_name: state.user.user_metadata?.shop_name || "", is_approved: false, is_super_admin: false
+          shop_name: state.user.user_metadata?.shop_name || "", is_approved: true, is_super_admin: false
         });
       } catch (_) {}
+
+      if (isCustomerBlocked()) {
+        state.roleMismatchLock = true;
+        if (ordersChannel) { await sb.removeChannel(ordersChannel); ordersChannel = null; }
+        await sb.auth.signOut();
+        state.user = null; state.profile = null; state.cart = [];
+        state.authDrawerOpen = true; state.authChecking = false;
+        setAuthFeedback("আপনার Customer অ্যাকাউন্টটি ব্লক করা হয়েছে। বিস্তারিত জানতে Admin-এর সাথে যোগাযোগ করুন।");
+        renderCart(); renderProducts(); updateAuthUI();
+        return;
+      }
 
       state.selectedStore = (currentRole() === "shop" && state.profile?.shop_name) ? state.profile.shop_name : "ALL";
       if (currentRole() === "customer") {
@@ -822,13 +851,40 @@
     function renderCustomerDirectory() {
       const body = document.getElementById("customersBody"); if (!body || !isMainAdmin()) return;
       const customers = (state.approvalUsers || []).filter(u => (u.role || "").toLowerCase() === "customer");
-      body.innerHTML = customers.length ? "" : `<tr><td colspan="5">কোনো রেজিস্টার্ড কাস্টমার পাওয়া যায়নি।</td></tr>`;
+      body.innerHTML = customers.length ? "" : `<tr><td colspan="6">কোনো রেজিস্টার্ড কাস্টমার পাওয়া যায়নি।</td></tr>`;
       customers.forEach(c => {
         const isSyntheticEmail = (c.email || "").endsWith("@phone.bdbazaar.local");
+        const isBlocked = c.is_approved === false;
         const tr = document.createElement("tr");
-        tr.innerHTML = `<td>${escapeHtml(c.full_name || "-")}</td><td>${escapeHtml(c.phone || "-")}</td><td>${isSyntheticEmail ? "ফোন-ভিত্তিক অ্যাকাউন্ট" : escapeHtml(c.email || "-")}</td><td>${escapeHtml(c.area || "-")}</td><td>${c.is_approved === false ? "Pending" : "Active"}</td>`;
+        tr.innerHTML = `
+          <td>${escapeHtml(c.full_name || "-")}</td>
+          <td>${escapeHtml(c.phone || "-")}</td>
+          <td>${isSyntheticEmail ? "ফোন-ভিত্তিক অ্যাকাউন্ট" : escapeHtml(c.email || "-")}</td>
+          <td>${escapeHtml(c.area || "-")}</td>
+          <td><span class="status-pill ${isBlocked ? "st-cancelled" : "st-delivered"}">${isBlocked ? "Blocked" : "Active"}</span></td>
+          <td><button type="button" class="${isBlocked ? "success" : "danger"}" onclick="toggleCustomerBlock('${escapeHtml(c.id)}', ${!isBlocked})">${isBlocked ? "Unblock" : "Block"}</button></td>
+        `;
         body.appendChild(tr);
       });
+    }
+
+    async function toggleCustomerBlock(userId, nextBlocked) {
+      if (!isMainAdmin()) return alert("শুধু Main Admin কাস্টমার ব্লক বা আনব্লক করতে পারবে।");
+      const target = state.approvalUsers.find(u => u.id === userId);
+      if (!target || (target.role || "").toLowerCase() !== "customer") return;
+      const confirmMsg = nextBlocked
+        ? `${target.full_name || "এই কাস্টমার"}-কে ব্লক করলে তিনি আর একই আইডি-পাসওয়ার্ড দিয়ে লগইন বা অর্ডার করতে পারবেন না। নিশ্চিত?`
+        : `${target.full_name || "এই কাস্টমার"}-কে আনব্লক করে আবার আগের আইডি-পাসওয়ার্ডে লগইন চালু করবেন?`;
+      if (!confirm(confirmMsg)) return;
+
+      const { data, error } = await sb.functions.invoke("block-customer-auth", {
+        body: { userId, blocked: nextBlocked }
+      });
+      if (error || data?.error) {
+        return alert("Auth ব্লক/আনব্লক এরর: " + (data?.error || error?.message || "Unknown error"));
+      }
+      await loadApprovalUsers();
+      alert(nextBlocked ? "কাস্টমারের Auth অ্যাকাউন্ট ব্যান ও ব্লক করা হয়েছে।" : "কাস্টমার আনব্লক করা হয়েছে; আগের আইডি-পাসওয়ার্ডে লগইন চালু হয়েছে।");
     }
 
     async function toggleUserApproval(userId, nextApproved) {
@@ -987,7 +1043,7 @@
     }
 
     function addToCart(id) {
-      if (currentRole() !== "customer") return;
+      if (currentRole() !== "customer" || isCustomerBlocked()) return;
       const prod = state.products.find(p => p.id === id); if (!prod) return;
       const found = state.cart.find(i => i.id === id);
       if (found) found.qty += 1; else state.cart.push({ id: prod.id, title: prod.title, price: Number(prod.price), store_name: prod.store_name, qty: 1 });
@@ -1019,6 +1075,7 @@
     async function placeOrder() {
       try {
         if (!state.user || currentRole() !== "customer") return alert("অর্ডার করতে Customer হিসেবে লগইন করুন।");
+        if (isCustomerBlocked()) return alert("আপনার Customer অ্যাকাউন্টটি ব্লক করা হয়েছে, অর্ডার করা যাবে না।");
         if (!state.cart.length) return alert("কার্ট খালি।");
         const customer_name = document.getElementById("custName").value.trim(), phone = document.getElementById("custPhone").value.trim(), address = document.getElementById("custAddress").value.trim(), map_link = document.getElementById("custMap").value.trim();
         if (!customer_name || !phone || !address) return alert("নাম, ফোন ও ঠিকানা দিন।");
