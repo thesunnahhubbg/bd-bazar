@@ -32,7 +32,7 @@
     .prod { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
     .prod img { width: 100%; height: 150px; object-fit: cover; background: #f1f5f9; }
     .prod-body { padding: 12px; display: grid; gap: 6px; flex: 1; }
-    .prod-desc { font-size: 12px; color: var(--muted); line-height: 1.45; white-space: pre-wrap; }
+    .prod-desc { font-size: 12px; color: var(--muted); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
     .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
     .tabs button {
       width: 100%;
@@ -84,6 +84,7 @@
     .table-wrap { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
+    #managedProductsBody td:first-child { white-space: normal; min-width: 190px; }
     .status-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
     .st-pending { background: #fef3c7; color: #92400e; }
     .st-confirmed { background: #dbeafe; color: #1d4ed8; }
@@ -107,6 +108,7 @@
       .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
       .table-wrap table { width: max-content; min-width: 100%; }
       th, td { white-space: nowrap; padding: 7px 8px; }
+      #managedProductsBody td:first-child { white-space: normal; min-width: 185px; max-width: 260px; }
       #ordersBody td { padding: 6px 8px; font-size: 12px; vertical-align: middle; }
       #ordersBody td:last-child { white-space: normal; min-width: 165px; }
       #ordersBody button, #ordersBody select, #ordersBody a { padding: 5px 8px !important; font-size: 11px !important; }
@@ -305,7 +307,7 @@
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>প্রোডাক্ট</th><th>স্টোর</th><th>দাম</th><th>অ্যাকশন</th></tr>
+              <tr><th>প্রোডাক্ট ও বিবরণ</th><th>স্টোর</th><th>দাম</th><th>অ্যাকশন</th></tr>
             </thead>
             <tbody id="managedProductsBody"></tbody>
           </table>
@@ -1049,8 +1051,17 @@
       const rows = state.products.filter(p => role === "admin" || (role === "shop" && (p.store_name || "").toLowerCase() === ownShop));
       body.innerHTML = rows.length ? "" : `<tr><td colspan="4">কোনো প্রোডাক্ট নেই।</td></tr>`;
       rows.forEach(p => {
+        const descText = (p.description || "").trim();
         const tr = document.createElement("tr");
-        tr.innerHTML = `<td><strong>${escapeHtml(p.title)}</strong>${p.description ? `<div class="prod-desc">${escapeHtml(p.description)}</div>` : ""}</td><td>${escapeHtml(p.store_name)}</td><td>৳${escapeHtml(p.price)}</td><td><button class="danger" onclick="deleteProduct(${p.id})">ডিলিট</button></td>`;
+        tr.innerHTML = `
+          <td>
+            <strong>${escapeHtml(p.title)}</strong>
+            <div class="prod-desc" style="margin-top:4px;">${descText ? `বিবরণ: ${escapeHtml(descText)}` : "বিবরণ দেওয়া হয়নি"}</div>
+          </td>
+          <td>${escapeHtml(p.store_name)}</td>
+          <td>৳${escapeHtml(p.price)}</td>
+          <td><button class="danger" onclick="deleteProduct(${p.id})">ডিলিট</button></td>
+        `;
         body.appendChild(tr);
       });
     }
