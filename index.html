@@ -17,6 +17,7 @@
     input, select, textarea, button { padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 14px; }
     textarea { resize: vertical; min-height: 76px; }
     button { cursor: pointer; background: var(--primary); color: #fff; border: none; font-weight: 600; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
     button.secondary { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
     button.danger { background: #dc2626; color: #fff; }
     button.success { background: #16a34a; color: #fff; }
@@ -33,11 +34,35 @@
     .prod-body { padding: 12px; display: grid; gap: 6px; flex: 1; }
     .prod-desc { font-size: 12px; color: var(--muted); line-height: 1.45; white-space: pre-wrap; }
     .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
-    .tabs button { width: 100%; min-width: 0; padding: 9px 8px; font-size: 13px; }
+    .tabs button {
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding: 8px 6px;
+      font-size: 12px;
+      line-height: 1.25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
     .tab-label { font-size: 12px; font-weight: 700; color: var(--muted); margin: 8px 0 6px; text-transform: uppercase; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; min-width: 0; }
     .form-grid input, .form-grid select, .form-grid textarea, .form-grid button { width: 100%; min-width: 0; }
+    .pass-wrap { position: relative; display: flex; align-items: center; width: 100%; min-width: 0; }
+    .pass-wrap input { width: 100%; padding-right: 42px; }
+    .pass-toggle {
+      position: absolute;
+      right: 6px;
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 4px 8px;
+      font-size: 13px;
+      line-height: 1;
+    }
     .msg { font-size: 13px; color: var(--muted); margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .alert-inline { font-size: 13px; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; padding: 8px 10px; border-radius: 8px; margin-top: 8px; }
     .scroll-hint { display: none; font-size: 11px; color: var(--muted); margin-top: 5px; text-align: center; }
     .order-search-bar { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; }
     .order-search-bar input { flex: 1 1 220px; min-width: 0; }
@@ -61,7 +86,6 @@
       .controls input { flex: 1 1 165px; width: auto; font-size: 13px; }
       .controls select { flex: 0 1 115px; width: auto; font-size: 13px; }
       .badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .tabs button { padding: 8px 6px; font-size: 12px; }
       .card { padding: 12px; overflow-x: clip; }
       .form-grid { grid-template-columns: minmax(0, 1fr); }
       .order-search-bar input { flex: 1 1 100%; max-width: 100% !important; }
@@ -124,6 +148,8 @@
         <button id="closeAuthBtn" class="secondary hidden" onclick="closeAuthDrawer()">বন্ধ করুন</button>
       </div>
 
+      <div id="sessionSwitchNote" class="msg hidden">আগে অন্য অ্যাকাউন্টে লগইন থাকলে নতুন লগইনে তা স্বয়ংক্রিয়ভাবে বদলে যাবে।</div>
+
       <div id="authTabsWrap">
         <div class="tab-label">লগইন অপশন</div>
         <div class="tabs">
@@ -141,9 +167,14 @@
 
         <div id="loginForm" class="form-grid">
           <input id="loginIdentifier" name="login_id" autocomplete="username" placeholder="মোবাইল নম্বর (017...) অথবা ইমেইল" />
-          <input id="loginPassword" name="login_pass" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড" />
+          <div class="pass-wrap">
+            <input id="loginPassword" name="login_pass" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড" />
+            <button type="button" class="pass-toggle" onclick="togglePasswordVisibility('loginPassword', this)" aria-label="পাসওয়ার্ড দেখুন">👁️</button>
+          </div>
           <button id="loginSubmitBtn" onclick="loginUser()">Customer লগইন করুন</button>
         </div>
+
+        <div id="authFeedback" class="alert-inline hidden"></div>
 
         <div id="registerForm" class="form-grid hidden">
           <input id="regName" name="reg_name" autocomplete="off" placeholder="পূর্ণ নাম" />
@@ -151,7 +182,10 @@
           <input id="regEmail" name="reg_email" type="email" autocomplete="off" placeholder="ইমেইল (ঐচ্ছিক—না দিলে ফোন দিয়েই হবে)" />
           <input id="regShopName" name="reg_shop" autocomplete="off" class="hidden" placeholder="দোকানের নাম (Shop Owner এর জন্য)" />
           <input id="regArea" name="reg_area" autocomplete="off" class="hidden" placeholder="এলাকা (যেমন: Sylhet)" />
-          <input id="regPassword" name="reg_pass" type="password" autocomplete="new-password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" />
+          <div class="pass-wrap">
+            <input id="regPassword" name="reg_pass" type="password" autocomplete="new-password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" />
+            <button type="button" class="pass-toggle" onclick="togglePasswordVisibility('regPassword', this)" aria-label="পাসওয়ার্ড দেখুন">👁️</button>
+          </div>
           <button id="regSubmitBtn" onclick="registerUser()">Customer রেজিস্টার করুন</button>
         </div>
 
@@ -166,7 +200,10 @@
 
       <div id="recoveryBox" class="form-grid hidden" style="margin-top:12px;">
         <div style="grid-column:1/-1;font-weight:700;color:#ea580c;">নতুন পাসওয়ার্ড সেট করুন</div>
-        <input id="newPasswordInput" type="password" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" />
+        <div class="pass-wrap">
+          <input id="newPasswordInput" type="password" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" />
+          <button type="button" class="pass-toggle" onclick="togglePasswordVisibility('newPasswordInput', this)" aria-label="পাসওয়ার্ড দেখুন">👁️</button>
+        </div>
         <button type="button" class="success" onclick="updateRecoveredPassword()">নতুন পাসওয়ার্ড সেভ করুন</button>
         <button type="button" class="secondary" onclick="cancelRecoveryMode()">বাতিল করুন</button>
       </div>
@@ -226,7 +263,7 @@
         </div>
         <div id="resetPasswordMsg" class="msg"></div>
         <div id="resetWaShareWrap" class="hidden" style="margin-top:8px;">
-          <a id="resetWaShareBtn" href="#" target="_blank" rel="noopener" style="display:inline-block;background:#16a34a;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:700;">
+          <a id="resetWaShareBtn" href="#" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#16a34a;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:700;">
             Customer WhatsApp-এ পাঠান
           </a>
         </div>
@@ -358,10 +395,15 @@
       authMode: "login",
       activeRoleTab: "customer",
       authDrawerOpen: true,
-      passwordRecoveryMode: false
+      passwordRecoveryMode: false,
+      authChecking: true,
+      failedLoginCount: 0,
+      loginCooldownUntil: 0,
+      roleMismatchLock: false
     };
 
     let ordersChannel = null;
+    let cooldownTimer = null;
 
     const ROLE_LABELS = { customer: "Customer", shop: "Shop Owner", admin: "Admin" };
     const STATUS_META = {
@@ -399,6 +441,50 @@
       return `${role}_${normalizePhone(val)}@phone.bdbazaar.local`;
     }
 
+    function togglePasswordVisibility(inputId, btn) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      const show = el.type === "password";
+      el.type = show ? "text" : "password";
+      if (btn) btn.textContent = show ? "🙈" : "👁️";
+    }
+
+    function setAuthFeedback(message = "") {
+      const box = document.getElementById("authFeedback");
+      if (!box) return;
+      if (!message) {
+        box.textContent = "";
+        box.classList.add("hidden");
+      } else {
+        box.textContent = message;
+        box.classList.remove("hidden");
+      }
+    }
+
+    function startLoginCooldown(seconds = 3) {
+      state.loginCooldownUntil = Date.now() + seconds * 1000;
+      const btn = document.getElementById("loginSubmitBtn");
+      if (cooldownTimer) clearInterval(cooldownTimer);
+      const tick = () => {
+        const rem = Math.ceil((state.loginCooldownUntil - Date.now()) / 1000);
+        if (rem <= 0) {
+          clearInterval(cooldownTimer);
+          cooldownTimer = null;
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = `${ROLE_LABELS[state.activeRoleTab] || state.activeRoleTab} লগইন করুন`;
+          }
+          return;
+        }
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = `অপেক্ষা করুন (${rem}s)`;
+        }
+      };
+      tick();
+      cooldownTimer = setInterval(tick, 250);
+    }
+
     function openAuthDrawer(role = null) {
       if (role) switchAuthMode("login", role);
       state.authDrawerOpen = true;
@@ -431,6 +517,7 @@
     function switchAuthMode(mode, role) {
       state.authMode = mode;
       state.activeRoleTab = role;
+      setAuthFeedback("");
       const allTabs = [
         ["login", "customer", "tab-login-customer"], ["login", "shop", "tab-login-shop"], ["login", "admin", "tab-login-admin"],
         ["register", "customer", "tab-reg-customer"], ["register", "shop", "tab-reg-shop"], ["register", "admin", "tab-reg-admin"]
@@ -443,8 +530,15 @@
       document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
       document.getElementById("registerForm").classList.toggle("hidden", isLogin);
       const label = ROLE_LABELS[role] || role;
-      if (isLogin) document.getElementById("loginSubmitBtn").textContent = `${label} লগইন করুন`;
-      else {
+      if (isLogin) {
+        const btn = document.getElementById("loginSubmitBtn");
+        if (Date.now() < state.loginCooldownUntil) {
+          btn.disabled = true;
+        } else {
+          btn.disabled = false;
+          btn.textContent = `${label} লগইন করুন`;
+        }
+      } else {
         document.getElementById("regShopName").classList.toggle("hidden", role !== "shop");
         document.getElementById("regArea").classList.toggle("hidden", role !== "shop");
         document.getElementById("regSubmitBtn").textContent = `${label} রেজিস্টার করুন`;
@@ -463,7 +557,7 @@
         return alert("আপনার ইমেইলে পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে।");
       }
       const text = encodeURIComponent(`BD Bazaar Password Reset Request\nRole: ${ROLE_LABELS[role] || role}\nPhone: ${normalizePhone(raw)}`);
-      window.open(`https://wa.me/88${normalizePhone(ADMIN_WHATSAPP)}?text=${text}`, "_blank", "noopener");
+      window.open(`https://wa.me/88${normalizePhone(ADMIN_WHATSAPP)}?text=${text}`, "_blank", "noopener noreferrer");
     }
 
     function showRecoveryBoxUI() {
@@ -522,37 +616,91 @@
     }
 
     async function loginUser() {
+      if (Date.now() < state.loginCooldownUntil) {
+        const rem = Math.ceil((state.loginCooldownUntil - Date.now()) / 1000);
+        setAuthFeedback(`পরপর ভুল চেষ্টার কারণে ${rem} সেকেন্ড অপেক্ষা করুন।`);
+        return;
+      }
       try {
         const expectedRole = state.activeRoleTab;
         const identifier = document.getElementById("loginIdentifier").value.trim();
         const password = document.getElementById("loginPassword").value;
         if (!identifier || !password) return alert("মোবাইল নম্বর বা ইমেইল এবং পাসওয়ার্ড দিন।");
 
-        const { data, error } = await sb.auth.signInWithPassword({ email: identifierToAuthEmail(identifier, expectedRole), password });
-        if (error) throw error;
+        state.authChecking = true;
+        updateAuthUI();
 
-        await syncSession(data.session, expectedRole);
-        const actualRole = currentRole();
-        if (actualRole !== expectedRole) {
-          alert(`এই অ্যাকাউন্টটি ${ROLE_LABELS[actualRole] || actualRole} হিসেবে রেজিস্টার করা।`);
-          switchAuthMode("login", actualRole);
-          return;
+        const authEmail = identifierToAuthEmail(identifier, expectedRole);
+        const { data, error } = await sb.auth.signInWithPassword({ email: authEmail, password });
+
+        if (error) {
+          state.authChecking = false;
+          state.failedLoginCount += 1;
+          const roleLabel = ROLE_LABELS[expectedRole] || expectedRole;
+          const msg = `লগইন ব্যর্থ হয়েছে। আপনি ${roleLabel} সিলেক্ট করেছেন—এই অ্যাকাউন্টের জন্য সঠিক Role, মোবাইল নম্বর/ইমেইল ও পাসওয়ার্ড দিন।`;
+          setAuthFeedback(msg);
+          if (state.failedLoginCount >= 2) startLoginCooldown(3);
+          updateAuthUI();
+          return alert(msg);
         }
+
+        let actualRole = expectedRole;
+        let profileData = null;
+        try {
+          const { data: prof } = await sb.from("profiles").select("*").eq("id", data.session.user.id).maybeSingle();
+          profileData = prof;
+          actualRole = (prof?.role || data.session.user.user_metadata?.role || "").toLowerCase();
+        } catch (_) {}
+
+        if (actualRole && actualRole !== expectedRole) {
+          state.roleMismatchLock = true;
+          if (ordersChannel) { await sb.removeChannel(ordersChannel); ordersChannel = null; }
+          await sb.auth.signOut();
+          state.user = null;
+          state.profile = null;
+          state.authChecking = false;
+          state.failedLoginCount += 1;
+          const actualLabel = ROLE_LABELS[actualRole] || actualRole;
+          const expectedLabel = ROLE_LABELS[expectedRole] || expectedRole;
+          const msg = `ভুল Role সিলেক্ট করা হয়েছে! এই অ্যাকাউন্টটি ${actualLabel} হিসেবে রেজিস্টার করা, তাই ${expectedLabel} অপশন দিয়ে লগইন করা যাবে না। "${actualLabel} Login" সিলেক্ট করে লগইন করুন।`;
+          setAuthFeedback(msg);
+          if (state.failedLoginCount >= 2) startLoginCooldown(3);
+          updateAuthUI();
+          return alert(msg);
+        }
+
+        state.failedLoginCount = 0;
+        state.roleMismatchLock = false;
+        setAuthFeedback("");
+        state.profile = profileData;
+        await syncSession(data.session, expectedRole);
+
         if ((actualRole === "shop" || actualRole === "admin") && !isRoleApproved()) {
-          return alert("আপনার অ্যাকাউন্টটি এখনও অনুমোদিত হয়নি (Pending Approval)।");
+          return alert("আপনার অ্যাকাউন্টটি এখনও অনুমোদিত হয়নি (Pending Approval)। অনুমোদন পাওয়ার পর কন্ট্রোল প্যানেল চালু হবে।");
         }
         state.authDrawerOpen = false;
         state.activeView = "products";
         updateAuthUI();
-        alert(`${ROLE_LABELS[actualRole]} লগইন সফল হয়েছে!`);
-      } catch (err) { alert("লগইন এরর: " + (err.message || err)); }
+        alert(`${ROLE_LABELS[actualRole] || actualRole} লগইন সফল হয়েছে!`);
+      } catch (err) {
+        state.authChecking = false;
+        updateAuthUI();
+        alert("লগইন এরর: " + (err.message || err));
+      }
     }
 
     async function logoutUser() {
       try {
         if (ordersChannel) { await sb.removeChannel(ordersChannel); ordersChannel = null; }
         await sb.auth.signOut();
-        state = { ...state, user: null, profile: null, products: [], approvalUsers: [], adminOrders: [], selectedAdminOrderId: null, myOrders: [], selectedOrderId: null, cart: [], selectedStore: "ALL", activeView: "products", passwordRecoveryMode: false, authDrawerOpen: true };
+        state = {
+          ...state,
+          user: null, profile: null, products: [], approvalUsers: [], adminOrders: [],
+          selectedAdminOrderId: null, myOrders: [], selectedOrderId: null, cart: [],
+          selectedStore: "ALL", activeView: "products", passwordRecoveryMode: false,
+          authDrawerOpen: true, authChecking: false, roleMismatchLock: false
+        };
+        setAuthFeedback("");
         document.getElementById("recoveryBox").classList.add("hidden");
         document.getElementById("myOrdersSection").classList.add("hidden");
         document.getElementById("adminOrderDetailsBox").classList.add("hidden");
@@ -572,12 +720,20 @@
     }
 
     async function syncSession(session, fallbackRole = null) {
+      if (state.roleMismatchLock && !session?.user) {
+        state.authChecking = false;
+        updateAuthUI();
+        return;
+      }
+      state.authChecking = true;
       const prevProfile = state.profile;
       state.user = session?.user || null;
       if (!state.user) {
-        state.profile = null; state.products = []; state.approvalUsers = []; state.adminOrders = []; state.myOrders = []; state.authDrawerOpen = true;
+        state.profile = null; state.products = []; state.approvalUsers = []; state.adminOrders = []; state.myOrders = [];
+        state.authDrawerOpen = true; state.authChecking = false;
         renderProducts(); updateAuthUI(); return;
       }
+      state.roleMismatchLock = false;
       try {
         const { data, error } = await sb.from("profiles").select("*").eq("id", state.user.id).maybeSingle();
         state.profile = (!error && data) ? data : (prevProfile?.id === state.user.id ? prevProfile : {
@@ -593,6 +749,7 @@
         if (state.profile?.phone && !document.getElementById("custPhone").value) document.getElementById("custPhone").value = state.profile.phone;
       }
       if (!state.passwordRecoveryMode) state.authDrawerOpen = false;
+      state.authChecking = false;
       updateAuthUI();
       await loadShopsAndProducts();
       const role = currentRole();
@@ -631,11 +788,18 @@
       const myOrdersSection = document.getElementById("myOrdersSection");
       const headerCartBtn = document.getElementById("headerCartBtn");
       const headerLogoutBtn = document.getElementById("headerLogoutBtn");
+      const sessionSwitchNote = document.getElementById("sessionSwitchNote");
+
+      if (state.authChecking) {
+        [workspaceNav, panel, pendingNotice, catalogSection, cartSection, myOrdersSection].forEach(el => el?.classList.add("hidden"));
+        return;
+      }
 
       if (!state.user) {
         badge.textContent = "Guest";
         [workspaceNav, panel, pendingNotice, approvalSec, customerDirSec, tempResetSec, adminShopSec, catalogSection, cartSection, myOrdersSection, headerCartBtn, headerLogoutBtn].forEach(el => el?.classList.add("hidden"));
         [guestNotice, guestCartNotice, headerAuthBtn, authSection].forEach(el => el?.classList.remove("hidden"));
+        sessionSwitchNote?.classList.add("hidden");
         authTabsWrap.classList.toggle("hidden", state.passwordRecoveryMode);
         recoveryBox.classList.toggle("hidden", !state.passwordRecoveryMode);
         loggedInAccountBox.classList.add("hidden");
@@ -653,6 +817,7 @@
 
       badge.textContent = `${label.toUpperCase()}: ${displayName}`;
       status.textContent = `লগইনকৃত: ${displayName} (${state.profile?.phone || state.user.email}) | Role: ${label}`;
+      sessionSwitchNote?.classList.remove("hidden");
 
       headerLogoutBtn.classList.remove("hidden");
       guestNotice.classList.add("hidden");
@@ -1051,7 +1216,7 @@
         const meta = STATUS_META[o.status] || STATUS_META.Pending;
         const waUrl = `https://wa.me/88${normalizePhone(ADMIN_WHATSAPP)}?text=${encodeURIComponent(`BD Bazaar অর্ডার স্ট্যাটাস\nকোড: ${o.order_code}\nমোট: ৳${o.total}\nঅবস্থা: ${o.status}`)}`;
         const tr = document.createElement("tr");
-        tr.innerHTML = `<td><strong>${escapeHtml(o.order_code)}</strong></td><td>${escapeHtml(o.stores || "-")}</td><td>৳${escapeHtml(o.total)}</td><td><span class="status-pill ${meta.cls}">${escapeHtml(meta.label)}</span></td><td style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="secondary" onclick="trackOrderById(${o.id})">স্ট্যাটাস দেখুন</button><a href="${waUrl}" target="_blank" rel="noopener" style="background:#16a34a;color:#fff;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;">WhatsApp</a></td>`;
+        tr.innerHTML = `<td><strong>${escapeHtml(o.order_code)}</strong></td><td>${escapeHtml(o.stores || "-")}</td><td>৳${escapeHtml(o.total)}</td><td><span class="status-pill ${meta.cls}">${escapeHtml(meta.label)}</span></td><td style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="secondary" onclick="trackOrderById(${o.id})">স্ট্যাটাস দেখুন</button><a href="${waUrl}" target="_blank" rel="noopener noreferrer" style="background:#16a34a;color:#fff;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;">WhatsApp</a></td>`;
         body.appendChild(tr);
       });
     }
@@ -1072,9 +1237,9 @@
       const itemsHtml = Array.isArray(o.items) && o.items.length ? o.items.map(i => `${escapeHtml(i.title || "Item")} (${escapeHtml(i.store_name || o.stores || "-")}) × ${Number(i.qty || 1)} = ৳${Number(i.qty || 1) * Number(i.price || 0)}`).join("<br>") : escapeHtml(o.stores || "-");
       const { raw, encoded } = buildOrderWaText(o);
       const adminWaUrl = `https://wa.me/88${normalizePhone(ADMIN_WHATSAPP)}?text=${encoded}`;
-      const mapHtml = o.map_link ? `<a href="${escapeHtml(o.map_link)}" target="_blank" rel="noopener">${escapeHtml(o.map_link)}</a>` : "নেই";
+      const mapHtml = o.map_link ? `<a href="${escapeHtml(o.map_link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(o.map_link)}</a>` : "নেই";
       box.classList.remove("hidden"); box.dataset.copyText = raw;
-      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong>অর্ডার বিস্তারিত: ${escapeHtml(o.order_code || "-")}</strong><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="success" onclick="copyAdminOrderDetails()">Copy</button><button type="button" class="secondary" onclick="closeAdminOrderDetails()">বন্ধ করুন</button></div></div><div class="msg" style="margin-top:8px;"><strong>কাস্টমার:</strong> ${escapeHtml(o.customer_name || "-")} (${escapeHtml(o.phone || "-")})<br><strong>স্টোর:</strong> ${escapeHtml(o.stores || "-")} | <strong>স্ট্যাটাস:</strong> ${escapeHtml(o.status || "Pending")}<br><strong>ঠিকানা:</strong> ${escapeHtml(o.address || "-")}<br><strong>Google Map:</strong> ${mapHtml}<br><strong>মোট:</strong> ৳${escapeHtml(o.total ?? "-")}</div><div class="msg" style="margin-top:8px;"><strong>আইটেমসমূহ:</strong><br>${itemsHtml}</div><div style="margin-top:10px;"><a href="${adminWaUrl}" target="_blank" rel="noopener" style="display:inline-block;background:#16a34a;color:#fff;padding:7px 12px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;">Map সহ WhatsApp-এ পাঠান</a></div>`;
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong>অর্ডার বিস্তারিত: ${escapeHtml(o.order_code || "-")}</strong><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="success" onclick="copyAdminOrderDetails()">Copy</button><button type="button" class="secondary" onclick="closeAdminOrderDetails()">বন্ধ করুন</button></div></div><div class="msg" style="margin-top:8px;"><strong>কাস্টমার:</strong> ${escapeHtml(o.customer_name || "-")} (${escapeHtml(o.phone || "-")})<br><strong>স্টোর:</strong> ${escapeHtml(o.stores || "-")} | <strong>স্ট্যাটাস:</strong> ${escapeHtml(o.status || "Pending")}<br><strong>ঠিকানা:</strong> ${escapeHtml(o.address || "-")}<br><strong>Google Map:</strong> ${mapHtml}<br><strong>মোট:</strong> ৳${escapeHtml(o.total ?? "-")}</div><div class="msg" style="margin-top:8px;"><strong>আইটেমসমূহ:</strong><br>${itemsHtml}</div><div style="margin-top:10px;"><a href="${adminWaUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#16a34a;color:#fff;padding:7px 12px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;">Map সহ WhatsApp-এ পাঠান</a></div>`;
       box.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
@@ -1114,7 +1279,7 @@
         const custPhone = normalizePhone(o.phone);
         const custWaUrl = custPhone.length >= 10 ? `https://wa.me/88${custPhone}?text=${encoded}` : "";
         const tr = document.createElement("tr");
-        tr.innerHTML = `<td><strong>${escapeHtml(o.order_code)}</strong></td><td>${escapeHtml(o.customer_name)} (${escapeHtml(o.phone)})</td><td>${escapeHtml(o.stores)}</td><td>৳${escapeHtml(o.total)}</td><td>${escapeHtml(o.status)}</td><td style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;"><button type="button" class="secondary" onclick="viewAdminOrderDetails('${escapeHtml(o.id)}')">Details</button><select onchange="updateOrderStatus(${o.id}, this.value)"><option ${o.status === "Pending" ? "selected" : ""}>Pending</option><option ${o.status === "Confirmed" ? "selected" : ""}>Confirmed</option><option ${o.status === "Delivered" ? "selected" : ""}>Delivered</option><option ${o.status === "Cancelled" ? "selected" : ""}>Cancelled</option></select><a href="${adminWaUrl}" target="_blank" rel="noopener" style="background:#16a34a;color:#fff;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;">Admin WA</a>${custWaUrl ? `<a href="${custWaUrl}" target="_blank" rel="noopener" style="background:#0f766e;color:#fff;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;">Customer WA</a>` : ""}</td>`;
+        tr.innerHTML = `<td><strong>${escapeHtml(o.order_code)}</strong></td><td>${escapeHtml(o.customer_name)} (${escapeHtml(o.phone)})</td><td>${escapeHtml(o.stores)}</td><td>৳${escapeHtml(o.total)}</td><td>${escapeHtml(o.status)}</td><td style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;"><button type="button" class="secondary" onclick="viewAdminOrderDetails('${escapeHtml(o.id)}')">Details</button><select onchange="updateOrderStatus(${o.id}, this.value)"><option ${o.status === "Pending" ? "selected" : ""}>Pending</option><option ${o.status === "Confirmed" ? "selected" : ""}>Confirmed</option><option ${o.status === "Delivered" ? "selected" : ""}>Delivered</option><option ${o.status === "Cancelled" ? "selected" : ""}>Cancelled</option></select><a href="${adminWaUrl}" target="_blank" rel="noopener noreferrer" style="background:#16a34a;color:#fff;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;">Admin WA</a>${custWaUrl ? `<a href="${custWaUrl}" target="_blank" rel="noopener noreferrer" style="background:#0f766e;color:#fff;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:700;">Customer WA</a>` : ""}</td>`;
         body.appendChild(tr);
       });
     }
@@ -1127,7 +1292,10 @@
 
     sb.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") { state.user = session?.user || state.user; showRecoveryBoxUI(); return; }
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "TOKEN_REFRESHED") syncSession(session);
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "TOKEN_REFRESHED") {
+        if (state.roleMismatchLock && !session?.user) return;
+        syncSession(session);
+      }
     });
 
     (async function init() {
