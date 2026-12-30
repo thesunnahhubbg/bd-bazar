@@ -837,11 +837,11 @@
     function renderApprovalUsers() {
       const body = document.getElementById("approvalBody"); if (!body) return;
       const superAdmin = isMainAdmin();
-      const rows = (state.approvalUsers || []).filter(u => u.role !== "customer" && (superAdmin || u.role === "shop"));
+      const rows = (state.approvalUsers || []).filter(u => (u.role || "").toLowerCase() !== "customer" && (superAdmin || (u.role || "").toLowerCase() === "shop"));
       body.innerHTML = rows.length ? "" : `<tr><td colspan="5">কোনো Shop Owner / Admin পাওয়া যায়নি।</td></tr>`;
       rows.forEach(u => {
         const isTargetMainAdmin = Boolean(u.is_super_admin);
-        const canToggle = superAdmin ? !isTargetMainAdmin : (u.role === "shop");
+        const canToggle = superAdmin ? !isTargetMainAdmin : ((u.role || "").toLowerCase() === "shop");
         const tr = document.createElement("tr");
         tr.innerHTML = `<td>${escapeHtml(u.full_name || "-")}${u.shop_name ? ` (${escapeHtml(u.shop_name)})` : ""}</td><td>${escapeHtml(u.phone || "-")}</td><td>${isTargetMainAdmin ? "Main Admin" : escapeHtml(ROLE_LABELS[u.role] || u.role)}</td><td>${u.is_approved ? "Approved" : "Pending"}</td><td>${canToggle ? `<button class="${u.is_approved ? "danger" : "success"}" onclick="toggleUserApproval('${escapeHtml(u.id)}', ${!u.is_approved})">${u.is_approved ? "Revoke" : "Approve"}</button>` : `<span style="color:#64748b;">Locked</span>`}</td>`;
         body.appendChild(tr);
@@ -892,8 +892,26 @@
       if (error || data?.error) {
         return alert("Auth ব্লক/আনব্লক এরর: " + detail);
       }
-      await loadApprovalUsers();
-      alert(nextBlocked ? "কাস্টমারের Auth অ্যাকাউন্ট ব্যান ও ব্লক করা হয়েছে।" : "কাস্টমার আনব্লক করা হয়েছে; আগের আইডি-পাসওয়ার্ডে লগইন চালু হয়েছে।");
+
+      // সাথে সাথে লোকাল স্টেট ও টেবিল আপডেট (পপ-আপের আগেই Unblock/Block দেখাবে)
+      state.approvalUsers = state.approvalUsers.map(u =>
+        u.id === userId ? { ...u, is_approved: !nextBlocked } : u
+      );
+      renderApprovalUsers();
+      renderCustomerDirectory();
+
+      // ব্যাকগ্রাউন্ডে সার্ভার থেকেও সিঙ্ক
+      loadApprovalUsers();
+
+      if (data?.profileUpdated === false) {
+        alert("Auth ব্যান/আনব্লক হয়েছে, কিন্তু profiles টেবিলের is_approved আপডেট হয়নি—RLS/Trigger চেক করুন।");
+      }
+
+      alert(
+        nextBlocked
+          ? "কাস্টমারের Auth অ্যাকাউন্ট ব্যান ও ব্লক করা হয়েছে।"
+          : "কাস্টমার আনব্লক করা হয়েছে; আগের আইডি-পাসওয়ার্ডে লগইন চালু হয়েছে।"
+      );
     }
 
     async function toggleUserApproval(userId, nextApproved) {
