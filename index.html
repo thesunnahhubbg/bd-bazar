@@ -208,7 +208,7 @@
       color: #fff;
     }
 
-    /* Mobile login form stacking & clean spacing */
+    /* Login form vertical stack */
     #loginForm {
       display: grid;
       grid-template-columns: 1fr !important;
@@ -322,7 +322,6 @@
       min-height: 18px;
     }
 
-    /* WhatsApp order button */
     .wa-order-btn {
       width: 100%;
       margin-top: 8px;
@@ -335,7 +334,6 @@
       cursor: pointer;
     }
 
-    /* Floating support button */
     .support-fab {
       position: fixed;
       bottom: 92px;
@@ -349,7 +347,6 @@
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
     }
 
-    /* Bottom Navigation */
     .bottom-nav {
       position: fixed;
       left: 0;
@@ -498,7 +495,6 @@
       <div id="controlPanel" class="hidden">
         <h3>অ্যাডমিন কন্ট্রোল প্যানেল</h3>
 
-        <!-- Main Admin Site Logo Manager -->
         <div id="siteLogoSection" class="hidden" style="margin-bottom:18px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface-2);">
           <h4 style="margin:0 0 8px;">ওয়েবসাইট লোগো পরিবর্তন (Main Admin)</h4>
           <div class="form-grid">
@@ -510,7 +506,6 @@
           <div id="logoSaveMsg" class="msg"></div>
         </div>
 
-        <!-- Main Admin WhatsApp Order Numbers Manager -->
         <div id="whatsappNumbersSection" class="hidden" style="margin-bottom:18px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface-2);">
           <h4 style="margin:0 0 8px;">WhatsApp অর্ডার নম্বর ম্যানেজার (Main Admin — সর্বোচ্চ ৩টি)</h4>
           <textarea id="waNumbersInput" rows="3" placeholder="88017XXXXXXXX, 88018XXXXXXXX, 88019XXXXXXXX"></textarea>
@@ -521,7 +516,6 @@
           <div id="waNumbersMsg" class="msg"></div>
         </div>
 
-        <!-- Phone-based PIN/Password Reset (Main Admin & Co-Admin) -->
         <div id="tempPasswordResetSection" class="hidden" style="margin-bottom:18px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface-2);">
           <h4 style="margin:0 0 8px;">ফোন নম্বর দিয়ে PIN / পাসওয়ার্ড রিসেট</h4>
           <div class="form-grid">
@@ -532,7 +526,6 @@
           <div id="resetMsg" class="msg"></div>
         </div>
 
-        <!-- Customers Block/Unblock -->
         <h4>কাস্টমার তালিকা</h4>
         <div id="adminCustomersList"></div>
       </div>
@@ -552,8 +545,8 @@
     const SUPABASE_URL = "https://cfdycftijfilwhhcdjyr.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_JdzN99ZDR36z4vb_-NdWtg_XsDAKmPS";
     const STORAGE_BUCKET = "product-images";
-    const DEFAULT_LOGO_URL = ""; // খালি থাকলে 🛒 দেখাবে
-    const DEFAULT_WHATSAPP_NUMBERS = ["8801700000000"]; // Main Admin সেভ না করলে fallback
+    const DEFAULT_LOGO_URL = "";
+    const DEFAULT_WHATSAPP_NUMBERS = ["8801700000000"];
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -610,7 +603,6 @@
       if (tab === "account") loadAdminData();
     }
 
-    /* Logo Management */
     function applySiteLogo(url) {
       const clean = (url || "").trim();
       const mark = document.querySelector(".brand-mark");
@@ -625,15 +617,15 @@
     }
 
     async function loadSiteLogo() {
+      const cached = localStorage.getItem("bdb_logo_url") || DEFAULT_LOGO_URL;
+      applySiteLogo(cached);
       try {
         const { data } = await sb.from("site_settings").select("value").eq("key", "logo_url").maybeSingle();
-        const url = data?.value || localStorage.getItem("bdb_logo_url") || DEFAULT_LOGO_URL;
+        const url = data?.value || cached;
         const input = document.getElementById("logoUrlInput");
         if (input && data?.value) input.value = data.value;
         applySiteLogo(url);
-      } catch (_) {
-        applySiteLogo(localStorage.getItem("bdb_logo_url") || DEFAULT_LOGO_URL);
-      }
+      } catch (_) {}
     }
 
     async function saveSiteLogo() {
@@ -654,17 +646,16 @@
         }
         if (!url) return alert("লোগো ফাইল সিলেক্ট করুন অথবা URL দিন।");
 
+        localStorage.setItem("bdb_logo_url", url);
+        if (fileInput) fileInput.value = "";
+        applySiteLogo(url);
+
         const { error } = await sb.from("site_settings").upsert({
           key: "logo_url",
           value: url,
           updated_at: new Date().toISOString()
         });
-        if (error) throw error;
-
-        localStorage.setItem("bdb_logo_url", url);
-        if (fileInput) fileInput.value = "";
-        applySiteLogo(url);
-        if (msg) msg.textContent = "লোগো আপডেট হয়েছে।";
+        if (msg) msg.textContent = error ? "লোকালি সেভ হয়েছে (DB অনুমতি নেই)।" : "লোগো আপডেট হয়েছে।";
       } catch (err) {
         alert("লোগো সেভ এরর: " + (err.message || err));
       }
@@ -672,16 +663,15 @@
 
     async function resetSiteLogo() {
       if (!isMainAdmin()) return alert("শুধু Main Admin লোগো রিসেট করতে পারবে।");
-      await sb.from("site_settings").delete().eq("key", "logo_url");
       localStorage.removeItem("bdb_logo_url");
       const input = document.getElementById("logoUrlInput");
       if (input) input.value = "";
       applySiteLogo("");
+      await sb.from("site_settings").delete().eq("key", "logo_url");
       const msg = document.getElementById("logoSaveMsg");
       if (msg) msg.textContent = "ডিফল্ট 🛒 লোগোতে ফিরিয়ে আনা হয়েছে।";
     }
 
-    /* WhatsApp Multi-Number Manager */
     function normalizeWaNumber(raw) {
       let digits = String(raw || "").replace(/\D/g, "");
       if (digits.startsWith("00")) digits = digits.slice(2);
@@ -713,23 +703,19 @@
 
     async function loadWhatsAppNumbers() {
       try {
+        const cached = JSON.parse(localStorage.getItem("bdb_wa_numbers") || "[]");
+        const parsedCache = parseWhatsAppNumbers(cached);
+        if (parsedCache.length) whatsappNumbers = parsedCache;
+      } catch (_) {}
+      renderWhatsAppSelector();
+
+      try {
         const { data } = await sb.from("site_settings").select("value").eq("key", "whatsapp_numbers").maybeSingle();
-        let parsed = [];
-        if (data?.value) parsed = parseWhatsAppNumbers(JSON.parse(data.value));
-        if (!parsed.length) {
-          const cached = localStorage.getItem("bdb_wa_numbers");
-          if (cached) parsed = parseWhatsAppNumbers(JSON.parse(cached));
+        if (data?.value) {
+          const parsed = parseWhatsAppNumbers(JSON.parse(data.value));
+          if (parsed.length) whatsappNumbers = parsed;
         }
-        whatsappNumbers = parsed.length ? parsed : [...DEFAULT_WHATSAPP_NUMBERS];
-      } catch (_) {
-        try {
-          const cached = JSON.parse(localStorage.getItem("bdb_wa_numbers") || "[]");
-          const parsed = parseWhatsAppNumbers(cached);
-          whatsappNumbers = parsed.length ? parsed : [...DEFAULT_WHATSAPP_NUMBERS];
-        } catch (_) {
-          whatsappNumbers = [...DEFAULT_WHATSAPP_NUMBERS];
-        }
-      }
+      } catch (_) {}
 
       const input = document.getElementById("waNumbersInput");
       if (input) input.value = whatsappNumbers.join("\n");
@@ -743,36 +729,35 @@
       const msg = document.getElementById("waNumbersMsg");
       if (!list.length) return alert("কমপক্ষে ১টি সঠিক WhatsApp নম্বর দিন (সর্বোচ্চ ৩টি)।");
 
+      const payload = JSON.stringify(list);
+      whatsappNumbers = list;
+      localStorage.setItem("bdb_wa_numbers", payload);
+      if (document.getElementById("waNumbersInput")) {
+        document.getElementById("waNumbersInput").value = list.join("\n");
+      }
+      renderWhatsAppSelector();
+
       try {
-        const payload = JSON.stringify(list);
         const { error } = await sb.from("site_settings").upsert({
           key: "whatsapp_numbers",
           value: payload,
           updated_at: new Date().toISOString()
         });
-        if (error) throw error;
-
-        whatsappNumbers = list;
-        localStorage.setItem("bdb_wa_numbers", payload);
-        if (document.getElementById("waNumbersInput")) {
-          document.getElementById("waNumbersInput").value = list.join("\n");
-        }
-        renderWhatsAppSelector();
-        if (msg) msg.textContent = `${list.length}টি WhatsApp নম্বর সেভ হয়েছে।`;
+        if (msg) msg.textContent = error ? "লোকালি সেভ হয়েছে (DB অনুমতি নেই)।" : `${list.length}টি WhatsApp নম্বর সেভ হয়েছে।`;
       } catch (err) {
-        alert("নম্বর সেভ এরর: " + (err.message || err));
+        if (msg) msg.textContent = "লোকালি সেভ হয়েছে: " + (err.message || err);
       }
     }
 
     async function resetWhatsAppNumbers() {
       if (!isMainAdmin()) return alert("শুধু Main Admin নম্বর রিসেট করতে পারবে।");
-      await sb.from("site_settings").delete().eq("key", "whatsapp_numbers");
       localStorage.removeItem("bdb_wa_numbers");
       whatsappNumbers = [...DEFAULT_WHATSAPP_NUMBERS];
       if (document.getElementById("waNumbersInput")) {
         document.getElementById("waNumbersInput").value = whatsappNumbers.join("\n");
       }
       renderWhatsAppSelector();
+      await sb.from("site_settings").delete().eq("key", "whatsapp_numbers");
       const msg = document.getElementById("waNumbersMsg");
       if (msg) msg.textContent = "ডিফল্ট নম্বরে ফিরিয়ে আনা হয়েছে।";
     }
@@ -782,7 +767,6 @@
       return normalizeWaNumber(sel?.value || whatsappNumbers[0] || DEFAULT_WHATSAPP_NUMBERS[0]);
     }
 
-    /* Auth */
     function phoneToEmail(phone) {
       const digits = String(phone || "").replace(/\D/g, "");
       return `${digits}@bdbazaar.local`;
@@ -879,7 +863,6 @@
       }
     }
 
-    /* Products & Cart */
     async function loadProducts() {
       const { data } = await sb.from("products").select("*").eq("is_active", true).order("created_at", { ascending: false });
       products = data || [];
@@ -1030,7 +1013,6 @@
       window.open(`https://wa.me/${targetNumber}?text=${msg}`, "_blank", "noopener,noreferrer");
     }
 
-    /* Orders & Admin */
     async function loadOrders() {
       const { data } = await sb.from("orders").select("*").order("created_at", { ascending: false }).limit(30);
       const wrap = document.getElementById("ordersList");
