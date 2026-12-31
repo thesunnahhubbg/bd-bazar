@@ -71,8 +71,8 @@
     }
 
     .auth-logo {
-      width: 78px;
-      height: 78px;
+      width: 82px;
+      height: 82px;
       font-size: 40px;
       margin: 0 auto 12px;
       border-radius: 18px;
@@ -143,7 +143,7 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 11px 12px;
+      padding: 12px 14px;
       outline: none;
     }
 
@@ -170,7 +170,7 @@
 
     /* Auth Card */
     .auth-card {
-      max-width: 520px;
+      max-width: 480px;
       margin: 18px auto;
       text-align: center;
     }
@@ -187,59 +187,69 @@
       line-height: 1.5;
     }
 
-    .section-label {
-      text-align: left;
+    /* Single-line 4-role segmented bar */
+    .role-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      padding: 5px;
+      border-radius: 14px;
+      background: rgba(11, 20, 38, 0.9);
+      border: 1px solid var(--border);
+      margin: 14px 0;
+    }
+
+    .role-strip .role-btn {
+      background: transparent;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 4px;
       font-size: 13px;
       font-weight: 700;
       color: var(--muted);
-      margin: 14px 0 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .role-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .role-btn.active {
+    .role-strip .role-btn.active {
       background: var(--accent);
-      border-color: var(--accent-2);
       color: #fff;
     }
 
-    /* Login form vertical stack */
     #loginForm {
       display: grid;
       grid-template-columns: 1fr !important;
       gap: 12px;
-      margin-top: 12px;
+      margin-top: 8px;
       text-align: left;
-    }
-
-    #loginForm .pass-wrap {
-      width: 100%;
-      position: relative;
-    }
-
-    #loginForm .forgot-row {
-      display: flex;
-      justify-content: flex-end;
-      margin-top: -4px;
-    }
-
-    #loginForm .forgot-link {
-      width: auto !important;
-      background: transparent !important;
-      border: none !important;
-      color: var(--accent);
-      padding: 2px 4px;
-      font-size: 13px;
     }
 
     #loginSubmitBtn {
       width: 100%;
-      min-height: 46px;
+      min-height: 48px;
+      font-size: 16px;
+    }
+
+    .register-link-wrap {
+      margin-top: 14px;
+      text-align: center;
+    }
+
+    .register-link-btn {
+      background: transparent !important;
+      border: none !important;
+      color: #60a5fa;
+      font-weight: 700;
+      padding: 6px 10px;
+    }
+
+    .reg-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
     }
 
     .form-grid {
@@ -380,56 +390,55 @@
   </header>
 
   <main class="container">
-    <!-- Auth / Login Section -->
+    <!-- Front Login Card -->
     <section id="authSection" class="card auth-card">
       <div class="auth-logo">🛒</div>
       <h1>Bazar Boost</h1>
-      <p class="muted">দ্রুত ডেলিভারি, সঠিক পণ্য, আপনার দ্বারে।<br />আগে অন্য অ্যাকাউন্টে লগইন থাকলে নতুন লগইনে তা স্বয়ংক্রিয়ভাবে বদলে যাবে।</p>
+      <p class="muted">দ্রুত ডেলিভারি, সঠিক পণ্য, আপনার দ্বারে।</p>
 
-      <div class="section-label">লগইন অপশন</div>
-      <div class="role-grid" id="loginRoleGrid">
+      <!-- Single-line 4 roles -->
+      <div class="role-strip" id="loginRoleGrid">
         <button type="button" class="role-btn active" data-role="customer" onclick="selectLoginRole('customer')">ক্রেতা</button>
         <button type="button" class="role-btn" data-role="shop" onclick="selectLoginRole('shop')">বিক্রেতা</button>
         <button type="button" class="role-btn" data-role="rider" onclick="selectLoginRole('rider')">রাইডার</button>
         <button type="button" class="role-btn" data-role="admin" onclick="selectLoginRole('admin')">অ্যাডমিন</button>
       </div>
 
-      <div class="section-label">নতুন অ্যাকাউন্ট তৈরি করুন (রেজিস্ট্রেশন)</div>
-      <div class="role-grid">
-        <button type="button" onclick="openRegister('customer')">ক্রেতা</button>
-        <button type="button" onclick="openRegister('shop')">বিক্রেতা</button>
-        <button type="button" onclick="openRegister('rider')">রাইডার</button>
-        <button type="button" onclick="openRegister('admin')">অ্যাডমিন</button>
-      </div>
-
       <form id="loginForm" onsubmit="handleLogin(event)">
         <input id="loginPhone" type="tel" autocomplete="tel" placeholder="ফোন নম্বর" required />
-        <div class="pass-wrap">
-          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড / PIN" required />
-        </div>
-        <div class="forgot-row">
-          <button type="button" class="forgot-link" onclick="toggleForgotBox()">পাসওয়ার্ড ভুলে গেছেন?</button>
-        </div>
+        <input id="loginPassword" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড" required />
         <button id="loginSubmitBtn" type="submit" class="primary">লগইন</button>
       </form>
 
-      <div id="forgotBox" class="hidden" style="margin-top:12px;text-align:left;padding:12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border);">
-        <div class="muted" style="margin-bottom:8px;">পাসওয়ার্ড বা PIN রিসেটের জন্য সাপোর্টে বা অ্যাডমিনের সাথে যোগাযোগ করুন।</div>
-        <button type="button" class="secondary" onclick="orderViaSupport()">WhatsApp সাপোর্টে মেসেজ পাঠান</button>
+      <div class="register-link-wrap">
+        <button type="button" class="register-link-btn" onclick="openRegisterPage()">নতুন অ্যাকাউন্ট তৈরি করুন</button>
       </div>
+
       <div id="authMsg" class="msg"></div>
     </section>
 
-    <!-- Register Card -->
-    <section id="registerCard" class="card hidden">
-      <h3 id="registerTitle">নতুন অ্যাকাউন্ট তৈরি করুন</h3>
-      <form id="registerForm" onsubmit="handleRegister(event)" class="form-grid">
+    <!-- Separate Registration View -->
+    <section id="registerCard" class="card auth-card hidden">
+      <div class="reg-header">
+        <h3 style="margin:0;">নতুন অ্যাকাউন্ট তৈরি করুন</h3>
+        <button type="button" class="secondary" onclick="closeRegisterPage()">← লগইনে ফিরুন</button>
+      </div>
+      <p class="muted" style="text-align:left;margin-top:0;">আপনার অ্যাকাউন্টের ধরন (রোল) বেছে নিন:</p>
+
+      <!-- Single-line 4 roles inside registration page -->
+      <div class="role-strip" id="registerRoleGrid">
+        <button type="button" class="role-btn active" data-role="customer" onclick="selectRegisterRole('customer')">ক্রেতা</button>
+        <button type="button" class="role-btn" data-role="shop" onclick="selectRegisterRole('shop')">বিক্রেতা</button>
+        <button type="button" class="role-btn" data-role="rider" onclick="selectRegisterRole('rider')">রাইডার</button>
+        <button type="button" class="role-btn" data-role="admin" onclick="selectRegisterRole('admin')">অ্যাডমিন</button>
+      </div>
+
+      <form id="registerForm" onsubmit="handleRegister(event)" style="display:grid;gap:12px;text-align:left;">
         <input id="regName" required placeholder="পূর্ণ নাম" />
         <input id="regPhone" required placeholder="ফোন নম্বর (যেমন: 017XXXXXXXX)" />
         <input id="regPassword" type="password" required placeholder="পাসওয়ার্ড / PIN" />
         <input id="regAddress" placeholder="ঠিকানা" />
-        <button type="submit" class="success">রেজিস্ট্রেশন করুন</button>
-        <button type="button" class="secondary" onclick="closeRegister()">বাতিল</button>
+        <button type="submit" class="success" style="min-height:46px;">রেজিস্ট্রেশন করুন</button>
       </form>
       <div id="regMsg" class="msg"></div>
     </section>
@@ -475,7 +484,6 @@
         <button type="button" class="danger" onclick="handleLogout()">লগআউট</button>
       </div>
 
-      <!-- Shop Owner Panel -->
       <div id="shopPanel" class="hidden" style="margin-bottom:18px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface-2);">
         <h4 style="margin:0 0 8px;">দোকান ম্যানেজমেন্ট</h4>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
@@ -491,7 +499,6 @@
         </form>
       </div>
 
-      <!-- Admin Control Panel -->
       <div id="controlPanel" class="hidden">
         <h3>অ্যাডমিন কন্ট্রোল প্যানেল</h3>
 
@@ -576,18 +583,24 @@
       });
     }
 
-    function openRegister(role) {
+    function selectRegisterRole(role) {
       registerRole = role;
-      document.getElementById("registerTitle").textContent = `নতুন ${role} অ্যাকাউন্ট তৈরি করুন`;
+      document.querySelectorAll("#registerRoleGrid .role-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.role === role);
+      });
+    }
+
+    function openRegisterPage() {
+      selectRegisterRole(selectedLoginRole);
+      document.getElementById("authSection").classList.add("hidden");
       document.getElementById("registerCard").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function closeRegister() {
+    function closeRegisterPage() {
       document.getElementById("registerCard").classList.add("hidden");
-    }
-
-    function toggleForgotBox() {
-      document.getElementById("forgotBox").classList.toggle("hidden");
+      if (!currentUser) document.getElementById("authSection").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function showTab(tab) {
@@ -821,7 +834,7 @@
         });
       }
       msg.textContent = "অ্যাকাউন্ট তৈরি হয়েছে। অনুমোদনের পর লগইন করুন।";
-      closeRegister();
+      closeRegisterPage();
     }
 
     async function handleLogout() {
@@ -844,6 +857,7 @@
       const superAdmin = isMainAdmin();
 
       document.getElementById("authSection").classList.toggle("hidden", loggedIn);
+      document.getElementById("registerCard").classList.add("hidden");
       document.getElementById("roleBadge").textContent = loggedIn ? `${role}${superAdmin ? " (Main)" : ""}` : "Guest";
       document.querySelector(".support-fab").classList.toggle("hidden", !loggedIn);
 
