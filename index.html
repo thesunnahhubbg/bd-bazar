@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BD Bazaar — Bazar Boost</title>
+  <title>BD Bazaar</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -217,11 +217,39 @@
       color: #fff;
     }
 
+    /* Email / Phone segmented toggle */
+    .method-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      padding: 4px;
+      border-radius: 12px;
+      background: rgba(11, 20, 38, 0.85);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .method-btn {
+      background: transparent;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .method-btn.active {
+      background: var(--surface-2);
+      color: #fff;
+      border: 1px solid var(--accent);
+    }
+
     #loginForm {
       display: grid;
       grid-template-columns: 1fr !important;
       gap: 12px;
-      margin-top: 8px;
+      margin-top: 4px;
       text-align: left;
     }
 
@@ -393,7 +421,7 @@
     <!-- Front Login Card -->
     <section id="authSection" class="card auth-card">
       <div class="auth-logo">🛒</div>
-      <h1>Bazar Boost</h1>
+      <h1>BD Bazaar</h1>
       <p class="muted">দ্রুত ডেলিভারি, সঠিক পণ্য, আপনার দ্বারে।</p>
 
       <!-- Single-line 4 roles -->
@@ -404,8 +432,15 @@
         <button type="button" class="role-btn" data-role="admin" onclick="selectLoginRole('admin')">অ্যাডমিন</button>
       </div>
 
+      <!-- Login Method Toggle: Phone / Email -->
+      <div class="method-strip" id="loginMethodGrid">
+        <button type="button" class="method-btn active" data-method="phone" onclick="selectLoginMethod('phone')">ফোন নম্বর</button>
+        <button type="button" class="method-btn" data-method="email" onclick="selectLoginMethod('email')">ইমেইল</button>
+      </div>
+
       <form id="loginForm" onsubmit="handleLogin(event)">
-        <input id="loginPhone" type="tel" autocomplete="tel" placeholder="ফোন নম্বর" required />
+        <input id="loginPhone" type="tel" autocomplete="tel" placeholder="ফোন নম্বর (যেমন: 017XXXXXXXX)" required />
+        <input id="loginEmail" type="email" autocomplete="email" placeholder="ইমেইল ঠিকানা (যেমন: name@example.com)" class="hidden" />
         <input id="loginPassword" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড" required />
         <button id="loginSubmitBtn" type="submit" class="primary">লগইন</button>
       </form>
@@ -433,9 +468,16 @@
         <button type="button" class="role-btn" data-role="admin" onclick="selectRegisterRole('admin')">অ্যাডমিন</button>
       </div>
 
+      <!-- Register Method Toggle: Phone / Email / Both -->
+      <div class="method-strip" id="registerMethodGrid">
+        <button type="button" class="method-btn active" data-method="phone" onclick="selectRegisterMethod('phone')">ফোন নম্বর</button>
+        <button type="button" class="method-btn" data-method="email" onclick="selectRegisterMethod('email')">ইমেইল</button>
+      </div>
+
       <form id="registerForm" onsubmit="handleRegister(event)" style="display:grid;gap:12px;text-align:left;">
         <input id="regName" required placeholder="পূর্ণ নাম" />
-        <input id="regPhone" required placeholder="ফোন নম্বর (যেমন: 017XXXXXXXX)" />
+        <input id="regPhone" type="tel" required placeholder="ফোন নম্বর (যেমন: 017XXXXXXXX)" />
+        <input id="regEmail" type="email" placeholder="ইমেইল ঠিকানা (ঐচ্ছিক, ইমেইল মোডে বাধ্যতামূলক)" class="hidden" />
         <input id="regPassword" type="password" required placeholder="পাসওয়ার্ড / PIN" />
         <input id="regAddress" placeholder="ঠিকানা" />
         <button type="submit" class="success" style="min-height:46px;">রেজিস্ট্রেশন করুন</button>
@@ -559,6 +601,8 @@
 
     let selectedLoginRole = "customer";
     let registerRole = "customer";
+    let loginMethod = "phone";
+    let registerMethod = "phone";
     let currentUser = null;
     let currentProfile = null;
     let products = [];
@@ -590,8 +634,49 @@
       });
     }
 
+    function selectLoginMethod(method) {
+      loginMethod = method;
+      document.querySelectorAll("#loginMethodGrid .method-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.method === method);
+      });
+      const phoneInput = document.getElementById("loginPhone");
+      const emailInput = document.getElementById("loginEmail");
+      if (method === "email") {
+        phoneInput.classList.add("hidden");
+        phoneInput.required = false;
+        emailInput.classList.remove("hidden");
+        emailInput.required = true;
+      } else {
+        emailInput.classList.add("hidden");
+        emailInput.required = false;
+        phoneInput.classList.remove("hidden");
+        phoneInput.required = true;
+      }
+    }
+
+    function selectRegisterMethod(method) {
+      registerMethod = method;
+      document.querySelectorAll("#registerMethodGrid .method-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.method === method);
+      });
+      const phoneInput = document.getElementById("regPhone");
+      const emailInput = document.getElementById("regEmail");
+      if (method === "email") {
+        emailInput.classList.remove("hidden");
+        emailInput.required = true;
+        phoneInput.required = false;
+        phoneInput.placeholder = "ফোন নম্বর (ঐচ্ছিক)";
+      } else {
+        emailInput.classList.add("hidden");
+        emailInput.required = false;
+        phoneInput.required = true;
+        phoneInput.placeholder = "ফোন নম্বর (যেমন: 017XXXXXXXX)";
+      }
+    }
+
     function openRegisterPage() {
       selectRegisterRole(selectedLoginRole);
+      selectRegisterMethod(loginMethod);
       document.getElementById("authSection").classList.add("hidden");
       document.getElementById("registerCard").classList.remove("hidden");
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -789,13 +874,12 @@
       e.preventDefault();
       const msg = document.getElementById("authMsg");
       msg.textContent = "লগইন হচ্ছে...";
-      const phone = document.getElementById("loginPhone").value.trim();
       const password = document.getElementById("loginPassword").value;
+      const email = loginMethod === "email"
+        ? document.getElementById("loginEmail").value.trim().toLowerCase()
+        : phoneToEmail(document.getElementById("loginPhone").value.trim());
 
-      const { data, error } = await sb.auth.signInWithPassword({
-        email: phoneToEmail(phone),
-        password
-      });
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if (error) {
         msg.textContent = "লগইন ব্যর্থ: " + error.message;
         return;
@@ -810,13 +894,20 @@
       const msg = document.getElementById("regMsg");
       const full_name = document.getElementById("regName").value.trim();
       const phone = document.getElementById("regPhone").value.trim();
+      const rawEmail = document.getElementById("regEmail").value.trim().toLowerCase();
       const password = document.getElementById("regPassword").value;
       const address = document.getElementById("regAddress").value.trim();
 
+      const authEmail = registerMethod === "email" ? rawEmail : phoneToEmail(phone);
+      if (!authEmail) {
+        msg.textContent = "ইমেইল অথবা ফোন নম্বর দিন।";
+        return;
+      }
+
       const { data, error } = await sb.auth.signUp({
-        email: phoneToEmail(phone),
+        email: authEmail,
         password,
-        options: { data: { full_name, phone, role: registerRole, address } }
+        options: { data: { full_name, phone, email: rawEmail || null, role: registerRole, address } }
       });
       if (error) {
         msg.textContent = "রেজিস্ট্রেশন ব্যর্থ: " + error.message;
@@ -826,14 +917,17 @@
         await sb.from("profiles").upsert({
           id: data.user.id,
           full_name,
-          phone,
+          phone: phone || null,
+          email: rawEmail || null,
           role: registerRole,
           address,
           is_approved: registerRole === "customer",
           is_blocked: false
         });
       }
-      msg.textContent = "অ্যাকাউন্ট তৈরি হয়েছে। অনুমোদনের পর লগইন করুন।";
+      msg.textContent = registerMethod === "email"
+        ? "অ্যাকাউন্ট তৈরি হয়েছে। ইমেইল ভেরিফিকেশন (চালু থাকলে) ও অনুমোদনের পর লগইন করুন।"
+        : "অ্যাকাউন্ট তৈরি হয়েছে। অনুমোদনের পর লগইন করুন।";
       closeRegisterPage();
     }
 
@@ -862,7 +956,7 @@
       document.querySelector(".support-fab").classList.toggle("hidden", !loggedIn);
 
       document.getElementById("profileInfo").innerHTML = loggedIn
-        ? `নাম: <b>${escapeHtml(currentProfile?.full_name || "")}</b> | ফোন: <b>${escapeHtml(currentProfile?.phone || "")}</b> | রোল: <b>${escapeHtml(role)}</b>`
+        ? `নাম: <b>${escapeHtml(currentProfile?.full_name || "")}</b> | ফোন: <b>${escapeHtml(currentProfile?.phone || "-")}</b> | ইমেইল: <b>${escapeHtml(currentProfile?.email || "-")}</b> | রোল: <b>${escapeHtml(role)}</b>`
         : "লগইন করুন।";
 
       document.getElementById("shopPanel").classList.toggle("hidden", role !== "shop");
@@ -1063,11 +1157,11 @@
 
     async function loadAdminData() {
       if (currentProfile?.role !== "admin") return;
-      const { data } = await sb.from("profiles").select("id,full_name,phone,role,is_blocked").eq("role", "customer").limit(50);
+      const { data } = await sb.from("profiles").select("id,full_name,phone,email,role,is_blocked").eq("role", "customer").limit(50);
       const wrap = document.getElementById("adminCustomersList");
       wrap.innerHTML = (data || []).map((c) => `
         <div class="list-item">
-          <div><b>${escapeHtml(c.full_name || "")}</b> — ${escapeHtml(c.phone || "")}</div>
+          <div><b>${escapeHtml(c.full_name || "")}</b> — ${escapeHtml(c.phone || c.email || "")}</div>
           <button type="button" class="${c.is_blocked ? "success" : "danger"}" onclick="toggleBlockUser('${c.id}', ${!c.is_blocked})">
             ${c.is_blocked ? "আনব্লক" : "ব্লক"}
           </button>
@@ -1101,6 +1195,8 @@
     }
 
     async function init() {
+      selectLoginMethod("phone");
+      selectRegisterMethod("phone");
       await loadSiteLogo();
       await loadWhatsAppNumbers();
       updateCartBadge();
